@@ -9,5 +9,11 @@
 		<!-- 컬럼명 대문자 그대로 (넥사크로 컬럼 ID와 일치) -->
 		<setting name="mapUnderscoreToCamelCase" value="false"/>
 		<setting name="defaultStatementTimeout"  value="30"/>
+		<!--
+			1차(로컬) 캐시를 문장 단위로: 기본값 SESSION이면 한 트랜잭션 안에서 같은 SELECT를 다시 실행해도
+			DB에 가지 않고 처음 결과를 돌려준다. 결재(Gate 2)에서 "잠금을 얻은 뒤 멱등키를 다시 조회"하는
+			로직이 캐시된 null을 받아 동시 재시도가 실패하는 버그가 있었음 (반복 동시성 테스트로 발견)
+		-->
+		<setting name="localCacheScope"          value="STATEMENT"/>
 	</settings>
 </configuration>

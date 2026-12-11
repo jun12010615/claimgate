@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	Gate 2: 지급 지시
+	중복 지급의 최종 방어선은 DB 제약이다 (UK_JG_JIGEUP_M_SAGO, UK_JG_JIGEUP_M_IDEM).
+	애플리케이션 검사(조회 후 INSERT)는 동시 요청을 못 막으므로 제약 위반을 사용자 메시지로 바꿔 준다.
+-->
+<mapper namespace="JigeupMapper">
+
+	<!-- 멱등키로 기존 지급 조회 (재시도 요청이면 이 결과를 그대로 돌려줌) -->
+	<select id="selectByIdemKey" parameterType="String" resultType="HashMap">
+		SELECT JIGEUP_NO
+		     , SAGO_NO
+		     , JIGEUP_AMT
+		     , JIGEUP_SANGTAE_CD
+		  FROM JG_JIGEUP_M
+		 WHERE IDEM_KEY = #{IDEM_KEY}
+	</select>
+
+	<!-- 신규 지급번호: JG + 서버일자 + 5자리 -->
+	<select id="selectNewJigeupNo" resultType="String">
+		SELECT 'JG' || TO_CHAR(SYSDATE, 'YYYYMMDD') || LPAD(MOD(SQ_JG_JIGEUP.NEXTVAL, 100000), 5, '0')
+		  FROM DUAL
+	</select>
+
+	<!-- 지급 지시 등록 (금액은 서비스가 DB 심사 결과에서 계산한 값만) -->
+	<insert id="insertJigeup" parameterType="HashMap">
+		INSERT INTO JG_JIGEUP_M (
+		       JIGEUP_NO
+		     , SAGO_NO
+		     , IDEM_KEY
+		     , JIGEUP_AMT
+		     , EUNHAENG_CD
+		     , GYEJWA_NO
+		     , YEGEUMJU_NM
+		     , JIGEUP_SANGTAE_CD
+		     , JISI_DT
+		     , INS_ID,  INS_DT,  INS_PGM
+		     , UPD_ID,  UPD_DT,  UPD_PGM
+		) VALUES (
+		       #{JIGEUP_NO}
+		     , #{SAGO_NO}
+		     , #{IDEM_KEY}
+		     , #{JIGEUP_AMT}
+		     , #{EUNHAENG_CD}
+		     , #{GYEJWA_NO}
+		     , #{YEGEUMJU_NM}
+		     , '01'
+		     , SYSDATE
+		     , #{session.USER_NO}, SYSDATE, 'N' || #{PGM_ID}
+		     , #{session.USER_NO}, SYSDATE, 'N' || #{PGM_ID}
+		)
+	</insert>
+
+</mapper>

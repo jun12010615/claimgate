@@ -234,7 +234,7 @@ claimgate/
 ### 테스트
 - 통합 테스트는 `NxTestSupport` 상속: 실제 `context-*.xml` + `dispatcher-servlet.xml` + H2, **테스트마다 DB 재생성**, 테스트 메서드에 `@Transactional` 금지 (서비스 롤백을 실제로 검증하기 위함)
 - 넥사크로와 같은 XML을 `nxParams()/nxDataset()`으로 만들어 MockMvc로 호출. 로그인은 세션을 재발급하므로 `login()`이 돌려주는 세션을 사용
-- 현재 **68개 전부 통과**
+- 현재 **99개 전부 통과** (Gate 2 동시성 테스트는 10회 반복 포함)
 
 ### Git
 - 커밋 메시지 한글, 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -257,15 +257,16 @@ claimgate/
 | 넥사크로 공통 | cgLib 모듈(Util/Transaction/Combo/Popup), 공통 콜백(-9009/-111/-1) | |
 | 넥사크로 프레임 | 로그인 · 상단 · 좌측 메뉴 트리 · 홈(Gate 소개) | **Studio에서 로그인·메뉴·로그아웃 확인 완료** |
 | sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | **런타임에서 조회·신규 접수 저장·배정(팝업) 확인 완료** (2026-12-11) |
+| **Gate 2 결재·지급 서버 (ss01_002_t)** | 결재 목록(팀장=자기 팀), 승인(지급 50+지급지시 / 부지급 80), 반려(30, 사유 필수). 멱등키 재요청 시 처음 결과 반환, 사고 행 FOR UPDATE로 결재 직렬화, 금액은 DB 심사 결과, 4-eyes, 고위험 확인 사유 필수, 계좌 검증 | 통합 13 (동시성 2개는 10회 반복) + **Oracle 실서버에서 동시 10요청 × 3회 × 2시나리오 확인** |
 
 ### ⏳ 다음 할 일 (우선순위 순)
 
-1. ~~sg01_001_t / sajeongsa_p Studio 확인~~ ✅ 완료
-2. **Gate 2 지급 엔진 (서버 우선, 토스 어필 핵심)** — `docs/설계.md` 3장
-   - `ss01_002_t` 결재: 40 → 50(지급) / 80(부지급) / 30(반려). 결재자 ≠ 심사자(DB CHECK도 있음), **고위험(H)이면 `UISIM_HWAGIN_SAYU` 필수**
-   - 승인(지급) 시 `JG_JIGEUP_M` 생성: 금액은 **DB의 심사 결과(JIGEUP_YEJEONG_AMT)에서** 계산, `IDEM_KEY` UNIQUE, `SAGO_NO` UNIQUE
-   - 같은 IDEM_KEY 재요청 → 기존 결과 그대로 반환(멱등). DuplicateKeyException → 사용자 메시지 변환
-   - **동시성 테스트**: 스레드 N개가 같은 사고를 동시에 승인 → 지급 1건, 나머지는 충돌 메시지 (ExecutorService + CountDownLatch, H2 → 가능하면 Oracle로도)
+1. ~~sg01_001_t / sajeongsa_p Studio 확인~~ ✅
+2. ~~Gate 2 지급 엔진 서버~~ ✅ (`saveApprove.do` / `saveReject.do` / `selectMain.do`)
+2-1. **ss01_002_t 결재 화면 (넥사크로)** — 목록(결재요청 우선, 의심점수순) + 심사 내용·Gate 1 근거 표시 + 승인/반려 버튼
+   - 승인: 고위험이면 확인 사유 입력 필수(화면에서도 막고 서버도 막음), 지급 계좌(은행 콤보 CM030, 계좌, 예금주)
+   - **멱등키 생성 규칙**: 승인 영역을 열 때(행 선택 시) `"AP-" + SAGO_NO + "-" + 시각 + 난수`로 한 번 만들고, **응답을 못 받아 재시도할 때는 같은 키 재사용**, 성공 응답을 받으면 폐기. 결과 `REPLAY_YN=Y`면 "이미 처리된 요청입니다(지급번호 …)" 안내
+   - 처리 후 재조회. 샘플 결재 대상: `SG2026120500005` (심사자 A0002, T1팀 → M0001/M0002가 결재 가능)
 3. **ss01_001_t 심사 등록 (서버+화면)** — 손해사정사가 자기 배정 건만: 20→30 심사 시작, 손해액·자기부담금 입력(지급예정액은 서버 계산), 30→40 결재요청
 4. **jg01_001_t 지급 현황·대사 + 일일 대사 배치** — 모의 은행 결과(`JG_EUNHAENG_RSLT_M`) 적재 → 지급지시와 비교 → `JG_DAESA_H`(일치/금액불일치/은행결과누락/지급지시누락). Spring `@Scheduled` 또는 eGov 배치
 5. **제출용 정리 (12/17까지)** — README 완성(아키텍처 그림, ERD 이미지, 화면 캡처, 설계 이유), docs 갱신
@@ -290,6 +291,11 @@ claimgate/
 | 롤백 테스트가 항상 통과/실패 | 테스트에 @Transactional이면 서비스 트랜잭션이 합류 → DB 재생성 방식 사용 |
 | 넥사크로 공통함수 못 찾음 | include 대신 `_extlib_` 모듈 등록 (TypeDefinition `<Module url="extlib::cgLib.json"/>`) |
 | 브라우저(HTML5) 실행 시 통신 실패 | 다른 출처 → CORS/쿠키. 개발은 넥사크로 런타임, HTML5는 같은 Tomcat에 배포 |
+| 같은 트랜잭션에서 재조회했는데 옛 값이 나옴 | **MyBatis 1차 캐시**(기본 SESSION). `localCacheScope=STATEMENT`로 변경함. 동시성 로직에서 "잠근 뒤 다시 조회"가 캐시된 값을 받던 버그 |
+| 동시성 테스트가 가끔만 실패 | 타이밍 버그 신호 → 무시하지 말 것. `@RepeatedTest(10)`로 반복, 전체 스위트도 여러 번 실행해서 확인 |
+| H2와 Oracle의 잠금 대기 동작 차이 | 커밋 전 행에 대한 UPDATE를 H2는 기다리지 않고 0건을 줄 때가 있음 → DB 동작에 기대지 말고 `SELECT … FOR UPDATE`로 명시적 직렬화 |
+| Git Bash에서 curl로 한글 파라미터 전송 시 서버 "요청 형식 오류" | 터미널 인코딩이 UTF-8이 아니라 XML이 깨짐 → 수동 호출은 영문 값으로 (서버 문제 아님) |
+| Oracle 실서버로 결재 시험 후 샘플 데이터 복구 | `DELETE FROM JG_JIGEUP_M WHERE SAGO_NO='SG2026120500005'; DELETE FROM SS_SANGTAE_H WHERE SAGO_NO='SG2026120500005' AND HIST_SEQ > 4; UPDATE SG_SAGO_M SET SANGTAE_CD='40', VERSION_NO=0 WHERE SAGO_NO='SG2026120500005'; UPDATE SS_SIMSA_M SET GYEOLJAE_ID=NULL, GYEOLJAE_DT=NULL, UISIM_HWAGIN_SAYU=NULL WHERE SAGO_NO='SG2026120500005'; COMMIT;` |
 | 런타임에서 새 화면이 빈 화면 (서버 호출도 없음) | 예전에 띄운 `nexacro.exe`를 닫지 않고 재로그인만 함 → **런타임 창을 완전히 닫고 Generate 후 다시 Launch**. 새 파일(특히 새 폴더)은 Generate 대상인지 확인 (outputs에 `.xfdl.js`가 있어야 함) |
 | 그리드 셀 `background`/`color`에 `expr:`이 안 먹음 (v24) | 스타일 속성은 expr 미지원 → `displaytype="decoratetext"` + `text="expr:comp.parent.fnXxx(currow)"`로 `<fc v='#색'><b v='true'>` 태그 반환 (예: `sg01_001_t.fnGradeText`). 배경색이 꼭 필요하면 xcss 클래스 + `cssclass="expr:..."` |
 

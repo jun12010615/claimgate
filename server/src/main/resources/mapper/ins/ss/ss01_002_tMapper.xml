@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	심사 결재 (ss01_002_t)
+	- 팀장은 자기 팀 사정사가 심사한 건만, 관리자는 전체
+	- 상태 변경은 "기대한 상태 + 조회 시점 버전"일 때만 1건 반영
+-->
+<mapper namespace="ss01_002_tMapper">
+
+	<!-- 결재 목록 -->
+	<select id="selectMain" parameterType="HashMap" resultType="HashMap">
+		SELECT S.SAGO_NO
+		     , S.PIBOHEOMJA_NM
+		     , S.SAGO_YUHYEONG_CD
+		     , S.SAGO_DT
+		     , S.CHEONGGU_AMT
+		     , S.SANGTAE_CD
+		     , S.UISIM_JEOMSU
+		     , S.UISIM_DEUNGGEUP_CD
+		     , (SELECT LISTAGG(H.GEUNGEO, ' / ') WITHIN GROUP (ORDER BY H.RULE_CD)
+		          FROM SG_UISIM_H H
+		         WHERE H.SAGO_NO = S.SAGO_NO)                 AS UISIM_GEUNGEO
+		     , M.SONHAE_AMT
+		     , M.JAGI_BUDAM_AMT
+		     , M.JIGEUP_YEJEONG_AMT
+		     , M.SIMSA_GYEOLGWA_CD
+		     , M.SIMSA_UIGYEON
+		     , M.SIMSA_ID
+		     , U.USER_NM                                      AS SIMSA_NM
+		     , M.GYEOLJAE_ID
+		     , M.UISIM_HWAGIN_SAYU
+		     , J.JIGEUP_NO
+		     , J.JIGEUP_AMT
+		     , S.VERSION_NO
+		  FROM SG_SAGO_M S
+		  JOIN SS_SIMSA_M M
+		    ON M.SAGO_NO = S.SAGO_NO
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = M.SIMSA_ID
+		  LEFT OUTER JOIN JG_JIGEUP_M J
+		    ON J.SAGO_NO = S.SAGO_NO
+		 WHERE 1 = 1
+		<choose>
+			<when test='SANGTAE_CD != null and SANGTAE_CD != ""'>
+		   AND S.SANGTAE_CD = #{SANGTAE_CD}
+			</when>
+			<otherwise>
+		   AND S.SANGTAE_CD IN ('40', '50', '60', '80')
+			</otherwise>
+		</choose>
+		<if test='session.GWONHAN_CD == "03"'>
+		   AND U.TEAM_CD = #{session.TEAM_CD}                    /* 팀장: 자기 팀 사정사가 심사한 건 */
+		</if>
+		 ORDER BY DECODE(S.SANGTAE_CD, '40', 0, 1)
+		        , S.UISIM_JEOMSU DESC
+		        , S.SAGO_NO
+	</select>
+
+	<!--
+		결재 대상 사고 행 잠금 (비관적 락)
+		같은 사고에 대한 결재를 한 줄로 세운다 → 뒤에 온 요청은 앞 요청이 커밋한 뒤 멱등키를 확인하게 됨.
+		무한 대기 방지: mybatis defaultStatementTimeout(30초)
+	-->
+	<select id="selectSagoForUpdate" parameterType="HashMap" resultType="String">
+		SELECT SAGO_NO
+		  FROM SG_SAGO_M
+		 WHERE SAGO_NO = #{SAGO_NO}
+		   FOR UPDATE
+	</select>
+
+	<!-- 결재 전 현재값 (사고 + 심사 + 심사자 팀) -->
+	<select id="selectSagoSimsa" parameterType="HashMap" resultType="HashMap">
+		SELECT S.SAGO_NO
+		     , S.SANGTAE_CD
+		     , S.VERSION_NO
+		     , S.UISIM_DEUNGGEUP_CD
+		     , M.SIMSA_GYEOLGWA_CD
+		     , M.JIGEUP_YEJEONG_AMT
+		     , M.SIMSA_ID
+		     , U.TEAM_CD AS SIMSA_TEAM_CD
+		  FROM SG_SAGO_M S
+		  JOIN SS_SIMSA_M M
+		    ON M.SAGO_NO = S.SAGO_NO
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = M.SIMSA_ID
+		 WHERE S.SAGO_NO = #{SAGO_NO}
+	</select>
+
+	<!-- 상태 변경: 기대 상태 + 버전이 맞을 때만 -->
+	<update id="updateSangtae" parameterType="HashMap">
+		UPDATE SG_SAGO_M
+		   SET SANGTAE_CD = #{AFTER_SANGTAE_CD}
+		     , VERSION_NO = VERSION_NO + 1
+		     , UPD_ID     = #{session.USER_NO}
+		     , UPD_DT     = SYSDATE
+		     , UPD_PGM    = 'N' || #{PGM_ID}
+		 WHERE SAGO_NO    = #{SAGO_NO}
+		   AND SANGTAE_CD = #{BEFORE_SANGTAE_CD}
+		   AND VERSION_NO = #{VERSION_NO}
+	</update>
+
+	<!-- 결재 정보 (결재자 = 세션 사용자, 고위험 확인 사유) -->
+	<update id="updateGyeoljae" parameterType="HashMap">
+		UPDATE SS_SIMSA_M
+		   SET GYEOLJAE_ID       = #{session.USER_NO}
+		     , GYEOLJAE_DT       = SYSDATE
+		     , UISIM_HWAGIN_SAYU = #{UISIM_HWAGIN_SAYU}
+		     , UPD_ID            = #{session.USER_NO}
+		     , UPD_DT            = SYSDATE
+		     , UPD_PGM           = 'N' || #{PGM_ID}
+		 WHERE SAGO_NO = #{SAGO_NO}
+	</update>
+
+</mapper>
