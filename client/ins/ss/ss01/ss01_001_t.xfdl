@@ -1,0 +1,567 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="ss01_001_t" width="1146" height="664" titletext="심사 등록" background="#ffffff" onload="form_onload">
+    <Layouts>
+      <Layout width="1146" height="664" screenid="Desktop_screen">
+        <Div id="divSearch" taborder="0" left="16" top="12" right="16" height="52" background="#f6f8fb" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none" onkeyup="divSearch_onkeyup">
+          <Layouts>
+            <Layout>
+              <Static id="staSANGTAE_CD" taborder="0" text="상태" left="16" top="11" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Combo id="cboSANGTAE_CD" taborder="1" left="56" top="11" width="140" height="28" innerdataset="@dsSangtaeSch" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staGuide" taborder="2" text="나에게 배정된 건만 표시됩니다 (심사중 → 배정 → 결재요청 순)" left="220" top="11" width="480" height="28" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+              <Button id="btnSearch" taborder="3" text="조회" right="16" top="10" width="80" height="30" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 14px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnSearch_onclick"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staGrdMainCount" taborder="1" text="총 0건" left="18" top="72" width="200" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Grid id="grdMain" taborder="2" left="16" top="104" right="16" height="236" binddataset="dsMain" autofittype="none" selecttype="row" oncellclick="grdMain_oncellclick">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="132"/>
+                <Column size="78"/>
+                <Column size="44"/>
+                <Column size="80"/>
+                <Column size="72"/>
+                <Column size="88"/>
+                <Column size="100"/>
+                <Column size="110"/>
+                <Column size="104"/>
+                <Column size="74"/>
+                <Column size="70"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="사고번호"/>
+                <Cell col="1" text="의심"/>
+                <Cell col="2" text="점수"/>
+                <Cell col="3" text="피보험자"/>
+                <Cell col="4" text="사고유형"/>
+                <Cell col="5" text="사고일자"/>
+                <Cell col="6" text="청구금액"/>
+                <Cell col="7" text="보장한도"/>
+                <Cell col="8" text="지급예정액"/>
+                <Cell col="9" text="상태"/>
+                <Cell col="10" text="담당"/>
+              </Band>
+              <Band id="body">
+                <Cell text="bind:SAGO_NO"/>
+                <Cell col="1" text="expr:comp.parent.fnGradeText(currow)" displaytype="decoratetext" textAlign="center" tooltiptext="bind:UISIM_GEUNGEO"/>
+                <Cell col="2" text="bind:UISIM_JEOMSU" textAlign="right"/>
+                <Cell col="3" text="bind:PIBOHEOMJA_NM" textAlign="center"/>
+                <Cell col="4" text="bind:SAGO_YUHYEONG_CD" displaytype="combotext" combodataset="dsYuhyeongCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+                <Cell col="5" text="bind:SAGO_DT" displaytype="mask" maskedittype="string" maskeditformat="@@@@-@@-@@" textAlign="center"/>
+                <Cell col="6" text="bind:CHEONGGU_AMT" displaytype="number" textAlign="right"/>
+                <Cell col="7" text="bind:BOJANG_HANDO_AMT" displaytype="number" textAlign="right"/>
+                <Cell col="8" text="bind:JIGEUP_YEJEONG_AMT" displaytype="number" textAlign="right" font="bold 12px/normal &quot;Malgun Gothic&quot;"/>
+                <Cell col="9" text="bind:SANGTAE_CD" displaytype="combotext" combodataset="dsSangtaeCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+                <Cell col="10" text="bind:DAMDANG_NM" textAlign="center"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Div id="divSago" taborder="3" left="16" top="352" width="560" bottom="12" background="#ffffff" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staTitle" taborder="0" text="사고 내용" left="16" top="8" width="200" height="24" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staSagoInfo" taborder="1" text="" left="16" top="36" right="16" height="24" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+              <TextArea id="txaSAGO_NAEYONG" taborder="2" left="16" top="64" right="16" height="52" readonly="true"/>
+              <Static id="staBANRYEO" taborder="3" text="" left="16" top="124" right="16" height="40" padding="4px 12px" borderRadius="4px" wordWrap="char" background="#fde2e0" color="#b3261e" font="bold 12px/normal &quot;Malgun Gothic&quot;" visible="false"/>
+              <Static id="staUISIM" taborder="4" text="" left="16" top="124" right="16" bottom="12" padding="8px 12px" borderRadius="4px" wordWrap="char" verticalAlign="top" font="normal 13px/normal &quot;Malgun Gothic&quot;"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Div id="divSimsa" taborder="4" left="588" top="352" right="16" bottom="12" background="#ffffff" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staTitle" taborder="0" text="심사 입력" left="16" top="8" width="200" height="24" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staSONHAE_AMT" taborder="1" text="손해액" left="16" top="40" width="80" height="28"/>
+              <MaskEdit id="mskSONHAE_AMT" taborder="2" left="96" top="40" width="140" height="28" type="number" format="#,##0" textAlign="right"/>
+              <Static id="staJAGI_BUDAM_AMT" taborder="3" text="자기부담금" left="252" top="40" width="80" height="28"/>
+              <MaskEdit id="mskJAGI_BUDAM_AMT" taborder="4" left="332" top="40" width="140" height="28" type="number" format="#,##0" textAlign="right"/>
+              <Static id="staSIMSA_GYEOLGWA_CD" taborder="5" text="심사결과" left="16" top="74" width="80" height="28"/>
+              <Combo id="cboSIMSA_GYEOLGWA_CD" taborder="6" left="96" top="74" width="140" height="28" innerdataset="@dsGyeolgwaCbo" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staJIGEUP_YEJEONG_AMT" taborder="7" text="지급예정액" left="252" top="74" width="80" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <MaskEdit id="mskJIGEUP_YEJEONG_AMT" taborder="8" left="332" top="74" width="140" height="28" type="number" format="#,##0" textAlign="right" readonly="true" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Static id="staYejeongGuide" taborder="9" text="지급: 손해액 − 자기부담금 / 부지급: 0원 (저장 시 서버가 확정)" left="96" top="104" right="16" height="20" font="normal 11px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+              <Static id="staSIMSA_UIGYEON" taborder="10" text="심사의견" left="16" top="128" width="80" height="28"/>
+              <TextArea id="txaSIMSA_UIGYEON" taborder="11" left="96" top="128" right="16" height="76" maxlength="666" displaynulltext="결재요청 시 필수. 부지급이면 사유를 구체적으로"/>
+              <Static id="staMsg" taborder="12" text="" left="16" top="214" width="160" height="28" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+              <Button id="btnStart" taborder="13" text="심사 시작" right="200" top="214" width="84" height="28" onclick="divSimsa_btnStart_onclick"/>
+              <Button id="btnSave" taborder="14" text="저장" right="108" top="214" width="84" height="28" onclick="divSimsa_btnSave_onclick"/>
+              <Button id="btnRequest" taborder="15" text="결재요청" right="16" top="214" width="84" height="28" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 13px/normal &quot;Malgun Gothic&quot;" onclick="divSimsa_btnRequest_onclick"/>
+            </Layout>
+          </Layouts>
+        </Div>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsSch">
+        <ColumnInfo>
+          <Column id="SANGTAE_CD" type="STRING" size="2"/>
+        </ColumnInfo>
+        <Rows>
+          <Row/>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsMain" useclientlayout="true" onrowposchanged="dsMain_onrowposchanged" oncolumnchanged="dsMain_oncolumnchanged">
+        <ColumnInfo>
+          <Column id="SAGO_NO" type="STRING" size="15"/>
+          <Column id="JEUNGGWON_NO" type="STRING" size="20"/>
+          <Column id="PIBOHEOMJA_NM" type="STRING" size="50"/>
+          <Column id="SAGO_DT" type="STRING" size="8"/>
+          <Column id="JEOPSU_DT" type="STRING" size="8"/>
+          <Column id="SAGO_YUHYEONG_CD" type="STRING" size="2"/>
+          <Column id="SAGO_NAEYONG" type="STRING" size="1000"/>
+          <Column id="CHEONGGU_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="SANGTAE_CD" type="STRING" size="2"/>
+          <Column id="UISIM_JEOMSU" type="BIGDECIMAL" size="3"/>
+          <Column id="UISIM_DEUNGGEUP_CD" type="STRING" size="1"/>
+          <Column id="UISIM_GEUNGEO" type="STRING" size="1000"/>
+          <Column id="BOJANG_HANDO_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="SONHAE_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="JAGI_BUDAM_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="JIGEUP_YEJEONG_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="SIMSA_GYEOLGWA_CD" type="STRING" size="2"/>
+          <Column id="SIMSA_UIGYEON" type="STRING" size="2000"/>
+          <Column id="BANRYEO_SAYU" type="STRING" size="500"/>
+          <Column id="DAMDANG_NO" type="STRING" size="20"/>
+          <Column id="DAMDANG_NM" type="STRING" size="50"/>
+          <Column id="VERSION_NO" type="BIGDECIMAL" size="10"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsSangtaeSch">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsSangtaeCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsYuhyeongCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsGyeolgwaCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="divSearch.form.cboSANGTAE_CD" propid="value" datasetid="dsSch" columnid="SANGTAE_CD"/>
+      <BindItem id="item1" compid="divSago.form.txaSAGO_NAEYONG" propid="value" datasetid="dsMain" columnid="SAGO_NAEYONG"/>
+      <BindItem id="item2" compid="divSimsa.form.mskSONHAE_AMT" propid="value" datasetid="dsMain" columnid="SONHAE_AMT"/>
+      <BindItem id="item3" compid="divSimsa.form.mskJAGI_BUDAM_AMT" propid="value" datasetid="dsMain" columnid="JAGI_BUDAM_AMT"/>
+      <BindItem id="item4" compid="divSimsa.form.cboSIMSA_GYEOLGWA_CD" propid="value" datasetid="dsMain" columnid="SIMSA_GYEOLGWA_CD"/>
+      <BindItem id="item5" compid="divSimsa.form.mskJIGEUP_YEJEONG_AMT" propid="value" datasetid="dsMain" columnid="JIGEUP_YEJEONG_AMT"/>
+      <BindItem id="item6" compid="divSimsa.form.txaSIMSA_UIGYEON" propid="value" datasetid="dsMain" columnid="SIMSA_UIGYEON"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : ss01_001_t
+ * 화면설명    : 심사관리 > 심사 등록
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ *
+ * 손해사정사가 자기 배정 건을 심사하고 결재를 요청한다
+ *   - 배정(20)  → [심사 시작] → 심사중(30)
+ *   - 심사중(30) → [저장] 임시 저장 / [결재요청] 저장 + 결재요청(40)
+ *   - 지급예정액은 화면에서 미리 계산해 보여주기만 하고 서버로 보내지 않는다 (서버가 계산해서 확정)
+ *     → 결재 화면은 이 값을 그대로 지급 지시 금액으로 쓰므로, 계산 규칙은 서버 한 곳에만 둔다
+ *   - 관리자는 조회만 (심사자는 배정된 사정사여야 결재의 4-eyes가 의미 있음)
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.fv_canSimsa  = false;   // 심사 가능 권한 (손해사정사)
+this.fv_keepSagoNo = "";     // 저장 후 재조회 시 다시 선택할 사고번호
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+
+	this.fv_canSimsa = (this.gfnGetGwonhan() == "02");
+	if (!this.fv_canSimsa) {
+		this.divSearch.form.staGuide.set_text("관리자: 전체 배정 건 조회 (심사는 배정된 손해사정사만 할 수 있습니다)");
+	}
+
+	this.fnSetDetail();
+	this.fnComboLoad();   // 콤보 로드 → 콜백에서 조회
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 심사 대상 목록 조회
+ * Parameter :
+ */
+this.fnSelectMain = function() {
+	var strArg = " SANGTAE_CD=" + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "SANGTAE_CD"), ""));
+
+	this.gfnTransaction("SELECT_MAIN"
+					   ,"/ss01_001_t/selectMain.do"
+					   ,""
+					   ,"dsMain=dsResult"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : 심사 시작 (20 → 30)
+ * Parameter :
+ */
+this.fnStart = function() {
+	var nRow = this.dsMain.rowposition;
+
+	var strArg  = " SAGO_NO="    + nexacro.wrapQuote(this.dsMain.getColumn(nRow, "SAGO_NO"));
+	    strArg += " VERSION_NO=" + nexacro.wrapQuote(String(this.dsMain.getColumn(nRow, "VERSION_NO")));
+
+	this.fv_keepSagoNo = this.dsMain.getColumn(nRow, "SAGO_NO");
+	this.gfnTransaction("START"
+					   ,"/ss01_001_t/saveStart.do"
+					   ,""
+					   ,""
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : 심사 내용 저장 / 결재요청 (지급예정액은 보내지 않음)
+ * Parameter : bRequest - true 결재요청, false 임시 저장
+ */
+this.fnSave = function(bRequest) {
+	var nRow = this.dsMain.rowposition;
+
+	var strArg  = " SAGO_NO="           + nexacro.wrapQuote(this.dsMain.getColumn(nRow, "SAGO_NO"));
+	    strArg += " VERSION_NO="        + nexacro.wrapQuote(String(this.dsMain.getColumn(nRow, "VERSION_NO")));
+	    strArg += " SONHAE_AMT="        + nexacro.wrapQuote(String(this.gfnNvl(this.dsMain.getColumn(nRow, "SONHAE_AMT"), "")));
+	    strArg += " JAGI_BUDAM_AMT="    + nexacro.wrapQuote(String(this.gfnNvl(this.dsMain.getColumn(nRow, "JAGI_BUDAM_AMT"), "")));
+	    strArg += " SIMSA_GYEOLGWA_CD=" + nexacro.wrapQuote(this.gfnNvl(this.dsMain.getColumn(nRow, "SIMSA_GYEOLGWA_CD"), ""));
+	    strArg += " SIMSA_UIGYEON="     + nexacro.wrapQuote(this.gfnNvl(this.dsMain.getColumn(nRow, "SIMSA_UIGYEON"), ""));
+
+	this.fv_keepSagoNo = this.dsMain.getColumn(nRow, "SAGO_NO");
+	this.gfnTransaction(bRequest ? "REQUEST" : "SAVE"
+					   ,bRequest ? "/ss01_001_t/saveRequest.do" : "/ss01_001_t/saveMain.do"
+					   ,""
+					   ,""
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	if (nErrorCode < 0) { return; }
+
+	switch (strSvcID) {
+		case "LOAD":
+			this.dsSch.setColumn(0, "SANGTAE_CD", "");   // 기본: 전체 (배정·심사중·결재요청)
+			this.fnSelectMain();
+			break;
+
+		case "SELECT_MAIN":
+			this.gfn_getDatasetCount(this.dsMain, this.staGrdMainCount);
+			if (!this.gfnIsNull(this.fv_keepSagoNo)) {   // 저장한 건을 다시 선택
+				var nFind = this.dsMain.findRow("SAGO_NO", this.fv_keepSagoNo);
+				if (nFind >= 0) this.dsMain.set_rowposition(nFind);
+				this.fv_keepSagoNo = "";
+			}
+			this.fnSetDetail();
+			break;
+
+		case "START":
+			this.gfnAlertMsg("심사를 시작했습니다.\n손해액·자기부담금·심사결과를 입력하세요.");
+			this.fnSelectMain();
+			break;
+
+		case "SAVE":
+			this.gfnAlertMsg("저장되었습니다.");
+			this.fnSelectMain();
+			break;
+
+		case "REQUEST":
+			this.gfnAlertMsg("결재를 요청했습니다.");
+			this.fnSelectMain();
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : [필수] 공통 콤보 Load 함수
+ * Parameter :
+ */
+this.fnComboLoad = function() {
+	var arrParamData = [
+		 ["dsSangtaeSch" , "SG010", "T", "COM_CD=='20' || COM_CD=='30' || COM_CD=='40'"]
+		,["dsSangtaeCbo" , "SG010", "" , ""]
+		,["dsYuhyeongCbo", "SG020", "" , ""]
+		,["dsGyeolgwaCbo", "SS010", "S", ""]
+	];
+	this.gfnComCodBasic2("LOAD", arrParamData, "fnCallback", true);
+};
+
+/* 함수설명 : 선택 행에 맞춰 사고 내용·입력 영역·버튼 갱신
+ * Parameter :
+ */
+this.fnSetDetail = function() {
+	var objS = this.divSimsa.form;
+	var nRow = this.dsMain.rowposition;
+	var sSt  = (nRow >= 0) ? this.dsMain.getColumn(nRow, "SANGTAE_CD") : "";
+
+	var bStart = this.fv_canSimsa && (sSt == "20");
+	var bEdit  = this.fv_canSimsa && (sSt == "30");
+
+	objS.mskSONHAE_AMT.set_readonly(!bEdit);
+	objS.mskJAGI_BUDAM_AMT.set_readonly(!bEdit);
+	objS.cboSIMSA_GYEOLGWA_CD.set_enable(bEdit);
+	objS.txaSIMSA_UIGYEON.set_readonly(!bEdit);
+
+	this.fnSetButton(objS.btnStart, bStart, false);
+	this.fnSetButton(objS.btnSave, bEdit, false);
+	this.fnSetButton(objS.btnRequest, bEdit, true);
+
+	var sMsg = "";
+	if (nRow >= 0) {
+		if (sSt == "20")      sMsg = "심사 시작 후 입력할 수 있습니다";
+		else if (sSt == "40") sMsg = "결재 대기 중 (수정 불가)";
+		else if (bEdit)       sMsg = "보장한도 " + this.fnWon(this.dsMain.getColumn(nRow, "BOJANG_HANDO_AMT")) + "원";
+	}
+	objS.staMsg.set_text(sMsg);
+
+	this.fnSetSago(nRow);
+};
+
+/* 함수설명 : 버튼 활성/비활성 (배경색을 직접 지정한 버튼은 비활성이어도 진하게 보여서 색도 같이 바꿈)
+ * Parameter : objBtn - 버튼, bEnable - 활성 여부, bPrimary - 주 버튼(진한 배경) 여부
+ */
+this.fnSetButton = function(objBtn, bEnable, bPrimary) {
+	objBtn.set_enable(bEnable);
+	if (bPrimary) objBtn.set_background(bEnable ? "#1b3a6b" : "#b8c0cc");
+};
+
+/* 함수설명 : 사고 정보 + 반려 사유 + Gate 1 의심 근거
+ * Parameter : nRow - 행
+ */
+this.fnSetSago = function(nRow) {
+	var objF   = this.divSago.form;
+	var objSta = objF.staUISIM;
+	if (nRow < 0) {
+		objF.staSagoInfo.set_text("");
+		objF.staBANRYEO.set_visible(false);
+		objSta.set_top(124);
+		objSta.set_text("");
+		objSta.set_background("transparent");
+		return;
+	}
+
+	objF.staSagoInfo.set_text("증권 " + this.dsMain.getColumn(nRow, "JEUNGGWON_NO")
+		+ "  ·  사고일 " + this.fnYmd(this.dsMain.getColumn(nRow, "SAGO_DT"))
+		+ "  ·  청구 " + this.fnWon(this.dsMain.getColumn(nRow, "CHEONGGU_AMT")) + "원");
+
+	// 반려되어 돌아온 건(심사중)이면 최근 반려 사유를 눈에 띄게
+	var sBanryeo = this.dsMain.getColumn(nRow, "BANRYEO_SAYU");
+	var bBanryeo = (this.dsMain.getColumn(nRow, "SANGTAE_CD") == "30") && !this.gfnIsNull(sBanryeo);
+	objF.staBANRYEO.set_text(bBanryeo ? "반려 사유  " + String(sBanryeo).replace(/^반려:\s*/, "") : "");   // 이력에는 "반려: 사유"로 저장됨
+	objF.staBANRYEO.set_visible(bBanryeo);
+	objSta.set_top(bBanryeo ? 172 : 124);
+
+	var sGrade = this.gfnNvl(this.dsMain.getColumn(nRow, "UISIM_DEUNGGEUP_CD"), "L");
+	var nScore = this.gfnNvl(this.dsMain.getColumn(nRow, "UISIM_JEOMSU"), 0);
+	var sWhy   = this.gfnNvl(this.dsMain.getColumn(nRow, "UISIM_GEUNGEO"), "해당 룰 없음").split(" / ").join("\n· ");
+	var oStyle = {
+		  H : ["고위험", "#fde2e0", "#b3261e"]
+		, M : ["주의",   "#fff1cc", "#8a5a00"]
+		, L : ["정상",   "#eef7f0", "#1b6b3a"]
+	}[sGrade];
+
+	var sText = "Gate 1  " + oStyle[0] + " (" + nScore + "점)\n· " + sWhy;
+	if (sGrade == "H") sText += "\n\n고위험 건은 결재 시 팀장이 확인 사유를 남겨야 승인됩니다. 의심 근거를 심사의견에 함께 정리하세요.";
+
+	objSta.set_text(sText);
+	objSta.set_background(oStyle[1]);
+	objSta.set_color(oStyle[2]);
+};
+
+/* 함수설명 : 지급예정액 미리보기 (서버와 같은 규칙. 표시용이며 서버로 보내지 않음)
+ * Parameter : nRow - 행
+ */
+this.fnCalcYejeong = function(nRow) {
+	var nSonhae = Number(this.gfnNvl(this.dsMain.getColumn(nRow, "SONHAE_AMT"), 0));
+	var nJagi   = Number(this.gfnNvl(this.dsMain.getColumn(nRow, "JAGI_BUDAM_AMT"), 0));
+	var nAmt    = (this.dsMain.getColumn(nRow, "SIMSA_GYEOLGWA_CD") == "01") ? Math.max(nSonhae - nJagi, 0) : 0;
+	this.dsMain.setColumn(nRow, "JIGEUP_YEJEONG_AMT", nAmt);
+};
+
+/* 함수설명 : 그리드 의심등급 표시 (decoratetext)
+ * Parameter : nRow - 행
+ */
+this.fnGradeText = function(nRow) {
+	var sGrade = this.dsMain.getColumn(nRow, "UISIM_DEUNGGEUP_CD");
+	if (sGrade == "H") return "<fc v='#b3261e'><b v='true'>● 고위험</b></fc>";
+	if (sGrade == "M") return "<fc v='#b26a00'><b v='true'>● 주의</b></fc>";
+	return "<fc v='#2e7d32'>● 정상</fc>";
+};
+
+/* 함수설명 : 금액 천 단위 콤마
+ * Parameter : nAmt - 금액
+ */
+this.fnWon = function(nAmt) {
+	return String(this.gfnNvl(nAmt, 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+};
+
+/* 함수설명 : YYYYMMDD → YYYY-MM-DD
+ * Parameter : sYmd - 날짜
+ */
+this.fnYmd = function(sYmd) {
+	sYmd = String(this.gfnNvl(sYmd, ""));
+	return (sYmd.length == 8) ? sYmd.substr(0, 4) + "-" + sYmd.substr(4, 2) + "-" + sYmd.substr(6, 2) : sYmd;
+};
+
+/* 함수설명 : 저장·결재요청 전 검증 (편의용, 최종 검증은 서버)
+ * Parameter : bRequest - true 결재요청
+ */
+this.fnPreSave = function(bRequest) {
+	var nRow = this.dsMain.rowposition;
+	if (nRow < 0) {
+		this.gfnAlertMsg("선택된 행이 없습니다.");
+		return false;
+	}
+	var objS     = this.divSimsa.form;
+	var sSagoNo  = this.dsMain.getColumn(nRow, "SAGO_NO");
+	var nSonhae  = Number(this.gfnNvl(this.dsMain.getColumn(nRow, "SONHAE_AMT"), 0));
+	var nJagi    = Number(this.gfnNvl(this.dsMain.getColumn(nRow, "JAGI_BUDAM_AMT"), 0));
+	var sResult  = this.dsMain.getColumn(nRow, "SIMSA_GYEOLGWA_CD");
+	var nYejeong = Number(this.gfnNvl(this.dsMain.getColumn(nRow, "JIGEUP_YEJEONG_AMT"), 0));
+	var nHando   = Number(this.gfnNvl(this.dsMain.getColumn(nRow, "BOJANG_HANDO_AMT"), 0));
+
+	if (nSonhae < 0 || nJagi < 0) {
+		this.gfnAlertMsg("금액은 0원 이상이어야 합니다.");
+		return false;
+	}
+	if (nJagi > nSonhae) {
+		this.gfnAlertMsg("자기부담금이 손해액보다 클 수 없습니다.");
+		objS.mskJAGI_BUDAM_AMT.setFocus();
+		return false;
+	}
+	if (nHando > 0 && nYejeong > nHando) {
+		this.gfnAlertMsg("지급예정액(" + this.fnWon(nYejeong) + "원)이 계약 보장한도(" + this.fnWon(nHando) + "원)를 넘습니다.");
+		objS.mskSONHAE_AMT.setFocus();
+		return false;
+	}
+	if (!bRequest) return true;
+
+	if (this.gfnIsNull(sResult)) {
+		this.gfnAlertMsg("심사결과 은(는) 필수입력항목입니다.");
+		objS.cboSIMSA_GYEOLGWA_CD.setFocus();
+		return false;
+	}
+	if (this.gfnIsNull(this.dsMain.getColumn(nRow, "SIMSA_UIGYEON"))) {
+		this.gfnAlertMsg("심사의견 은(는) 필수입력항목입니다.");
+		objS.txaSIMSA_UIGYEON.setFocus();
+		return false;
+	}
+	if (sResult == "01" && nYejeong <= 0) {
+		this.gfnAlertMsg("지급 결과인데 지급예정액이 0원입니다.\n손해액·자기부담금을 확인하세요.");
+		return false;
+	}
+	return this.gfnConfirmMsg("[" + sSagoNo + "]\n"
+		+ (sResult == "01" ? "지급예정액 " + this.fnWon(nYejeong) + "원(지급)" : "부지급")
+		+ "으로 결재를 요청하시겠습니까?\n요청 후에는 반려되기 전까지 수정할 수 없습니다.");
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+this.divSearch_btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (!this.gfnConfirmGrdArr([this.dsMain])) return;
+	this.fnSelectMain();
+};
+
+this.divSearch_onkeyup = function(obj:nexacro.Div,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divSearch.form.btnSearch.click();
+};
+
+this.grdMain_oncellclick = function(obj:nexacro.Grid,e:nexacro.GridClickEventInfo)
+{
+	if (e.row < 0) return;
+};
+
+this.dsMain_onrowposchanged = function(obj:nexacro.NormalDataset,e:nexacro.DSRowPosChangeEventInfo)
+{
+	this.fnSetDetail();
+};
+
+/* 함수설명 : 금액·결과가 바뀌면 지급예정액 미리보기 갱신
+ * Parameter :
+ */
+this.dsMain_oncolumnchanged = function(obj:nexacro.NormalDataset,e:nexacro.DSColChangeEventInfo)
+{
+	if (e.columnid == "SONHAE_AMT" || e.columnid == "JAGI_BUDAM_AMT" || e.columnid == "SIMSA_GYEOLGWA_CD") {
+		this.fnCalcYejeong(e.row);
+	}
+};
+
+/* 함수설명 : 심사 시작 버튼
+ * Parameter :
+ */
+this.divSimsa_btnStart_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	if (this.dsMain.rowposition < 0) return;
+	if (this.gfnConfirmMsg("[" + this.dsMain.getColumn(this.dsMain.rowposition, "SAGO_NO") + "]\n심사를 시작하시겠습니까?")) {
+		this.fnStart();
+	}
+};
+
+/* 함수설명 : 저장 버튼
+ * Parameter :
+ */
+this.divSimsa_btnSave_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.fnPreSave(false)) {
+		this.fnSave(false);
+	}
+};
+
+/* 함수설명 : 결재요청 버튼
+ * Parameter :
+ */
+this.divSimsa_btnRequest_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.fnPreSave(true)) {
+		this.fnSave(true);
+	}
+};
+]]></Script>
+  </Form>
+</FDL>

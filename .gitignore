@@ -1,6 +1,6 @@
 # 빌드
 server/target/
-server/logs/
+logs/
 *.class
 
 # IDE

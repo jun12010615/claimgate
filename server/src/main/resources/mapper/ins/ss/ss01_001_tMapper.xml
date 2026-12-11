@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	심사 등록 (ss01_001_t)
+	- 손해사정사는 자기에게 배정된 건만, 관리자는 전체 (조회만)
+	- 상태 변경은 "기대한 상태 + 조회 시점 버전 + 담당자 본인"일 때만 1건 반영
+-->
+<mapper namespace="ss01_001_tMapper">
+
+	<!-- 심사 대상 목록 (심사 내용·계약 보장한도·Gate 1 근거·최근 반려 사유 포함) -->
+	<select id="selectMain" parameterType="HashMap" resultType="HashMap">
+		SELECT S.SAGO_NO
+		     , S.JEUNGGWON_NO
+		     , S.PIBOHEOMJA_NM
+		     , S.SAGO_DT
+		     , S.JEOPSU_DT
+		     , S.SAGO_YUHYEONG_CD
+		     , S.SAGO_NAEYONG
+		     , S.CHEONGGU_AMT
+		     , S.SANGTAE_CD
+		     , S.UISIM_JEOMSU
+		     , S.UISIM_DEUNGGEUP_CD
+		     , (SELECT LISTAGG(H.GEUNGEO, ' / ') WITHIN GROUP (ORDER BY H.RULE_CD)
+		          FROM SG_UISIM_H H
+		         WHERE H.SAGO_NO = S.SAGO_NO)                 AS UISIM_GEUNGEO
+		     , G.BOJANG_HANDO_AMT
+		     , M.SONHAE_AMT
+		     , M.JAGI_BUDAM_AMT
+		     , M.JIGEUP_YEJEONG_AMT
+		     , M.SIMSA_GYEOLGWA_CD
+		     , M.SIMSA_UIGYEON
+		     , (SELECT H.SAYU
+		          FROM SS_SANGTAE_H H
+		         WHERE H.SAGO_NO  = S.SAGO_NO
+		           AND H.HIST_SEQ = (SELECT MAX(H2.HIST_SEQ)
+		                               FROM SS_SANGTAE_H H2
+		                              WHERE H2.SAGO_NO           = S.SAGO_NO
+		                                AND H2.BEFORE_SANGTAE_CD = '40'
+		                                AND H2.AFTER_SANGTAE_CD  = '30')) AS BANRYEO_SAYU
+		     , S.DAMDANG_NO
+		     , U.USER_NM                                      AS DAMDANG_NM
+		     , S.VERSION_NO
+		  FROM SG_SAGO_M S
+		  JOIN GY_GYEYAK_M G
+		    ON G.JEUNGGWON_NO = S.JEUNGGWON_NO
+		  LEFT OUTER JOIN SS_SIMSA_M M
+		    ON M.SAGO_NO = S.SAGO_NO
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = S.DAMDANG_NO
+		 WHERE 1 = 1
+		<choose>
+			<when test='SANGTAE_CD != null and SANGTAE_CD != ""'>
+		   AND S.SANGTAE_CD = #{SANGTAE_CD}
+			</when>
+			<otherwise>
+		   AND S.SANGTAE_CD IN ('20', '30', '40')
+			</otherwise>
+		</choose>
+		<if test='session.GWONHAN_CD != "09"'>
+		   AND S.DAMDANG_NO = #{session.USER_NO}                 /* 사정사: 자기 배정 건 (관리자는 전체) */
+		</if>
+		 ORDER BY DECODE(S.SANGTAE_CD, '30', 0, '20', 1, 2)
+		        , S.UISIM_JEOMSU DESC
+		        , S.SAGO_NO
+	</select>
+
+	<!-- 저장 전 현재값 (사고 + 계약 보장한도) -->
+	<select id="selectSago" parameterType="HashMap" resultType="HashMap">
+		SELECT S.SAGO_NO
+		     , S.SANGTAE_CD
+		     , S.VERSION_NO
+		     , S.DAMDANG_NO
+		     , G.BOJANG_HANDO_AMT
+		  FROM SG_SAGO_M S
+		  JOIN GY_GYEYAK_M G
+		    ON G.JEUNGGWON_NO = S.JEUNGGWON_NO
+		 WHERE S.SAGO_NO = #{SAGO_NO}
+	</select>
+
+	<!-- 상태 변경 (같은 상태면 버전만 증가): 기대 상태 + 버전 + 담당자 본인일 때만 -->
+	<update id="updateSangtae" parameterType="HashMap">
+		UPDATE SG_SAGO_M
+		   SET SANGTAE_CD = #{AFTER_SANGTAE_CD}
+		     , VERSION_NO = VERSION_NO + 1
+		     , UPD_ID     = #{session.USER_NO}
+		     , UPD_DT     = SYSDATE
+		     , UPD_PGM    = 'N' || #{PGM_ID}
+		 WHERE SAGO_NO    = #{SAGO_NO}
+		   AND SANGTAE_CD = #{BEFORE_SANGTAE_CD}
+		   AND VERSION_NO = #{VERSION_NO}
+		   AND DAMDANG_NO = #{session.USER_NO}
+	</update>
+
+	<!-- 심사 내용 (지급예정액은 서비스에서 계산한 값, 심사자 = 세션 사용자) -->
+	<update id="updateSimsa" parameterType="HashMap">
+		UPDATE SS_SIMSA_M
+		   SET SONHAE_AMT         = #{SONHAE_AMT}
+		     , JAGI_BUDAM_AMT     = #{JAGI_BUDAM_AMT}
+		     , JIGEUP_YEJEONG_AMT = #{JIGEUP_YEJEONG_AMT}
+		     , SIMSA_GYEOLGWA_CD  = #{SIMSA_GYEOLGWA_CD}
+		     , SIMSA_UIGYEON      = #{SIMSA_UIGYEON}
+		     , SIMSA_ID           = #{session.USER_NO}
+		     , SIMSA_DT           = SYSDATE
+		     , UPD_ID             = #{session.USER_NO}
+		     , UPD_DT             = SYSDATE
+		     , UPD_PGM            = 'N' || #{PGM_ID}
+		 WHERE SAGO_NO = #{SAGO_NO}
+	</update>
+
+	<insert id="insertSimsa" parameterType="HashMap">
+		INSERT INTO SS_SIMSA_M (
+		       SAGO_NO
+		     , SONHAE_AMT
+		     , JAGI_BUDAM_AMT
+		     , JIGEUP_YEJEONG_AMT
+		     , SIMSA_GYEOLGWA_CD
+		     , SIMSA_UIGYEON
+		     , SIMSA_ID
+		     , SIMSA_DT
+		     , INS_ID
+		     , INS_DT
+		     , INS_PGM
+		     , UPD_ID
+		     , UPD_DT
+		     , UPD_PGM
+		) VALUES (
+		       #{SAGO_NO}
+		     , #{SONHAE_AMT}
+		     , #{JAGI_BUDAM_AMT}
+		     , #{JIGEUP_YEJEONG_AMT}
+		     , #{SIMSA_GYEOLGWA_CD}
+		     , #{SIMSA_UIGYEON}
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , 'N' || #{PGM_ID}
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , 'N' || #{PGM_ID}
+		)
+	</insert>
+
+</mapper>
