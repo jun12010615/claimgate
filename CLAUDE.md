@@ -306,3 +306,14 @@ claimgate/
 1. Studio Generate 결과(`C:\Users\user\Documents\TOBESOFT\Nexacro N\outputs\ClaimGate`)를 Tomcat `webapps\cgui`로 복사 → `http://localhost:8080/cgui/index.html` (같은 출처라 CORS 없음)
 2. Claude in Chrome으로 열고 `javascript_tool`에서 `nexacro.getApplication()`으로 폼·데이터셋 직접 조사, `read_console_messages`로 `[gfnCallback]` trace 확인
 3. Tomcat `logs\localhost_access_log.*.txt`로 화면이 실제로 서버를 호출했는지 확인
+
+---
+
+## 7. 마지막 세션 메모 (2026-12-11 저녁)
+- `client/ins/ss/ss01/ss01_002_t.xfdl` 결재 화면 **작성 완료, XML·JS 문법 검사만 통과 → Studio Generate 후 런타임 확인 필요**
+  - 시나리오: M0001 로그인 → 심사 결재 → SG2026120500005 선택 → 은행·계좌·예금주 입력 → 승인(지급) → 지급번호 안내 → 재조회 시 상태 "지급대기"
+  - 확인 후 Oracle 샘플 복구 SQL은 6장 표 참고
+- CLI Generate 도구 발견 (브라우저 검증용, Studio 없이 생성):
+  `C:\Program Files\TOBESOFT\Nexacro N\Tools\nexacrodeploy.exe -P client\ClaimGate.xprj -O <출력폴더> -B "C:\Program Files (x86)\TOBESOFT\Nexacro N\SDK\24.0.0\nexacrolib" -GENERATERULE "C:\Program Files (x86)\TOBESOFT\Nexacro N\SDK\24.0.0\generate"`
+  → 출력 폴더를 Tomcat `webapps\cgui`로 복사해 `http://localhost:8080/cgui/index.html`에서 확인 (아직 실제로 돌려보진 않음)
+- 그다음: ss01_001_t 심사 등록(서버+화면) → 대사 배치 → README·ERD·스크린샷 (12/17)
