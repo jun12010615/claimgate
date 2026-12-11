@@ -1,7 +1,7 @@
 # ClaimGate — Claude Code 작업 인계
 
 > 이 파일과 `CLAUDE.local.md`(비공개, gitignore)만 읽으면 다음 세션에서 바로 이어서 작업할 수 있게 정리한 문서.
-> 마지막 갱신: 2026-12-11 (밤, README 사용자 매뉴얼 정리)
+> 마지막 갱신: 2026-12-11 (밤, 세션 종료 전 인계 정리)
 > 사람이 처음 볼 때는 **`README.md`** 가 사용 설명서(누구를 위한·기능·역할별 사용법·10분 따라 하기·SQL 팁). 이 파일은 개발 인계용.
 
 ---
@@ -332,15 +332,26 @@ claimgate/
 
 ### ⏳ 다음 할 일 (우선순위 순)
 
-1. ~~sg01_001_t / sajeongsa_p Studio 확인~~ ✅
-2. ~~Gate 2 지급 엔진 서버~~ ✅ (`saveApprove.do` / `saveReject.do` / `selectMain.do`)
-2-1. ~~ss01_002_t 결재 화면~~ ✅ (HTML5로 확인. 넥사크로 런타임(Studio Launch)에서도 한 번 눌러볼 것 · 고위험(H) 결재 대상 샘플은 아직 없음 → ss01_001_t 만들면 화면으로 확인)
-   - 멱등키 규칙: 행 선택 시 `"AP-" + SAGO_NO + "-" + 시각 + 난수` 생성 → 실패·무응답 재시도는 같은 키 → 성공 시 폐기. 샘플 결재 대상 `SG2026120500005` (M0001/M0002)
-3. ~~ss01_001_t 심사 등록~~ ✅ (런타임 확인 완료)
-4. ~~jg01_001_t 지급 현황·대사 + 일일 대사 배치~~ ✅ (HTML5 확인. **넥사크로 런타임에서 Z0001로 기준일 2026-12-10 대사 실행 한 번 눌러볼 것**)
-4-1. ~~AI 심사 보조~~ ✅ 실제 호출 확인. 키는 `setenv.bat`의 `ANTHROPIC_API_KEY` (저장소 밖). 시연: A0001 → 심사 등록 → SG2026120900011 → ✦ AI 심사 보조 (지금은 실호출 결과가 저장돼 있어 바로 보임. `05_demo_ai.sql`을 다시 돌리면 결과가 지워지고 다음 실행은 새 호출·과금)
-5. **제출용 정리 (12/17까지)** — ✅ README 사용 설명서(누구를 위한·기능·상태표·실행·역할별 사용법·10분 따라 하기·시연 데이터/SQL 팁·문제 해결·핵심 설계) / 남은 것: **화면 캡처(사용자가 런타임에서 촬영)**, 아키텍처 그림·ERD 이미지, `docs/설계.md` AI 섹션
-6. 제출 후: 개인정보 접속기록(`CM_JEOPSOK_LOG_H`, 인터셉터 afterCompletion), 엑셀 다운로드, REST 어댑터(같은 Service 재사용), Linux Apache+Tomcat 배포, HTML5 Generate 후 같은 Tomcat(`/cg/ui/`) 배포, **시연 영상(넥사크로 평가판 만료 전)**
+> 기능 구현(MVP)은 **전부 끝남**: 접수·배정 → 심사(+AI) → 결재(Gate 2) → 지급·대사(배치). 남은 건 검증·제출 정리·확장.
+
+1. **사용자 최종 테스트** (진행 중일 수 있음) — 순서: 자동 테스트 163 → `04`(·`05`) 초기화 → README "10분 따라 하기" 11단계 → 예외 확인(고위험 사유 없이 승인 / 반려 사유 없음 / 자기부담>손해 / 한도 초과 / 상품≠사고유형 / 타인·타팀 건 안 보임 / 5회 잠금 / 낙관적 락) → `SELECT SAGO_NO, COUNT(*) FROM JG_JIGEUP_M GROUP BY SAGO_NO HAVING COUNT(*) > 1` 0행. **새 세션은 먼저 사용자에게 결과(막힌 단계·메시지)를 물어볼 것**
+2. **제출용 정리 (12/17까지)**
+   - ✅ README 사용 설명서 (누구를 위한·기능·상태표·실행·역할별 사용법·10분 따라 하기·시연 데이터/SQL 팁·문제 해결·핵심 설계)
+   - ⬜ **화면 캡처**: 사용자가 런타임에서 촬영 → `docs/img/` → README에 삽입 (추천 4장: 사고 목록 의심등급 색 / AI 팝업 / 고위험 결재 / 대사 결과)
+   - ⬜ 아키텍처 그림 (넥사크로 ↔ Nx XML 코덱 ↔ Controller/Service/DAO ↔ Oracle, 배치, Claude API) · ERD 이미지
+   - ⬜ `docs/설계.md`에 AI 심사 보조 섹션 (README 9장 표 내용 기반)
+3. **AI 기능 확장** (사용자가 "나중에 AI 기능 좀 추가"하고 싶어함. 원칙 유지: **권고만·마스킹·감사 기록·실패해도 업무 계속·캐시/한도**, 테스트는 FakeAiClient)
+   - 결재 화면(ss01_002_t)에서 팀장이 **AI 검토 결과 조회** (새 호출 없이 `selectAi` 재사용, 4-eyes 판단 보조) ← 가장 작고 효과 큼
+   - **담당자 피드백**: AI 항목별 "도움됨/틀림" 저장 → 프롬프트 버전(`AiPrompt.VERSION`)별 품질 비교 (AI 평가 체계 = 면접 포인트)
+   - **서류 읽기**: 진단서·영수증 PDF/이미지를 Claude에 보내 청구 금액·날짜와 대조 (업로드 기능부터 필요, 개인정보 주의)
+   - **유사 사고 비교**: 같은 피보험자·증권의 과거 사고 서술과 비교해 반복 패턴 지적 (Gate 1 R02 보강)
+   - **대사 이상 건 설명 초안**: 금액불일치·중복처리 건의 확인 절차 제안 (관리자용)
+4. 제출 후: 개인정보 접속기록(`CM_JEOPSOK_LOG_H`, 인터셉터 afterCompletion), 엑셀 다운로드, REST 어댑터(같은 Service 재사용), Linux Apache+Tomcat 배포, HTML5 Generate 후 같은 Tomcat(`/cg/ui/`) 배포, **시연 영상(넥사크로 평가판 ~2027-01-31 만료 전, 1월 중순까지)**
+
+참고 (완료된 것의 세부)
+- 멱등키 규칙(결재 화면): 행 선택 시 `"AP-" + SAGO_NO + "-" + 시각 + 난수` 생성 → 실패·무응답 재시도는 같은 키 → 성공 시 폐기
+- 고위험(H) 결재 샘플 = `SG2026120900011` (A0001이 결재요청하면 M0001이 확인 사유 입력 필요)
+- AI 시연 결과: `SG2026120900011`에 실제 호출 결과가 저장돼 있음 (비용 없이 바로 보임). `05_demo_ai.sql`을 다시 돌리면 지워지고 다음 실행은 과금
 
 ---
 
@@ -385,17 +396,34 @@ claimgate/
 
 ---
 
-## 7. 마지막 세션 메모 (2026-12-11 밤)
-- 대사(jg01_001_t) 완료·런타임 확인 끝 (사용자 확인)
-- **AI 심사 보조 추가** (테스트 163개 통과, Oracle DDL·코드 반영, HTML5 화면 확인, **실제 Claude 호출 확인**: 1회 약 $0.055, 22초)
-  - 설정: `globals.properties` `ai.provider=claude`, `ai.model=claude-opus-5-5`, `ai.effort=medium`, `ai.daily.limit=50`. 키는 환경변수 `ANTHROPIC_API_KEY`만 (setenv.bat, 저장소 금지)
-  - Tomcat은 Claude가 띄운 백그라운드 작업일 수 있음 → setenv.bat를 바꾸면 Tomcat 재시작해야 반영
-  - Oracle에 반영한 DDL: `SS_AI_GEOMTO_M/D`, `SQ_SS_AI_GEOMTO`, 인덱스 2, 코드 SS020·SS030·SS040
+## 7. 마지막 세션 메모 (2026-12-11 밤, 세션 종료)
+
+### 이 세션에서 한 일 (커밋 순)
+- `e778fe8` jg01_001_t 지급 현황·대사 + 일일 대사 배치 (사용자 런타임 확인 완료)
+- `0caeace` AI 심사 보조 (ss01_001_t ✦ 버튼 + `aigeomto_p` 팝업, `cg.ins.cmmn.ai`, `SS_AI_GEOMTO_M/D`) → `fb80668` 실제 Claude 호출 확인
+  - 실측: 22초, 입력 2,814 / 출력 2,185 토큰 ≈ $0.055. 심어 둔 모순 2개 + 심지 않은 모순(접수일 뒤 수술) 발견, 인용 5개 모두 원문 확인 Y, 재요청 캐시 0.1초
+- `8f885fc` README를 사용 설명서로 전면 개편 + 이 파일 2-2장(역할별 조작·시연 데이터·SQL) + `docs/설계.md` 화면 목록
+
+### 지금 상태 (새 세션 시작 시 확인할 것)
+- git: main, 작업 트리 깨끗, 원격과 같음 (이 메모 커밋 포함)
+- 테스트: **163개 전부 통과** (`ai.provider=fake`)
+- **Tomcat**: 이 세션에서 Claude가 백그라운드로 띄운 것 → **세션 종료와 함께 꺼짐**. 새 세션/사용자는 `C:\JSP\apache-tomcat-9.0.125\bin\startup.bat`로 다시 켤 것 (8080이 이미 잡혀 있으면 기존 것 확인 후)
+- `setenv.bat`: `JAVA_HOME`, `CG_DB_PASSWORD`, **`ANTHROPIC_API_KEY`(사용자가 직접 넣음)** — 값은 절대 출력·커밋하지 않기. 키 형식만 확인하려면 값을 찍지 말고 접두사·길이만
+- Oracle: 01·02·04·05 + AI DDL 모두 반영됨. 사용자가 최종 테스트 중이라 사고 상태는 바뀌었을 수 있음 → 2장 SQL로 조회해서 판단, 되돌리기는 2-2장 표
+- 배포물: `webapps\cg.war`(최신), `webapps\cgui`(HTML5 생성물, 최신 xfdl 반영)
+- AI 설정: `globals.properties` `ai.provider=claude`, `ai.model=claude-opus-5-5`, `ai.effort=medium`, `ai.timeout.sec=55`, `ai.daily.limit=50`
+
+### 도구 메모
+- 비밀번호 읽기 (값 출력 금지): `PW=$(grep -i "CG_DB_PASSWORD" /c/JSP/apache-tomcat-9.0.125/bin/setenv.bat | sed -E 's/.*CG_DB_PASSWORD=//; s/"//g; s/\r//')`
+- sqlplus 스크립트 실행: `NLS_LANG=AMERICAN_AMERICA.AL32UTF8` 후 `printf "set define off\n@db/05_demo_ai.sql\nexit\n" | sqlplus -S "claimgate/${PW}@localhost:1521/XEPDB1"`
+- Python으로 한글 출력할 때 `PYTHONIOENCODING=utf-8` (안 하면 콘솔에서 깨져 보임, 데이터는 정상)
 - CLI Generate (Studio 없이, 브라우저 검증용) — **PowerShell에서 실행**:
   ```powershell
   $sdk="C:\Program Files (x86)\TOBESOFT\Nexacro N\SDK\24.0.0"
   & "C:\Program Files\TOBESOFT\Nexacro N\Tools\nexacrodeploy.exe" -P "C:\Users\user\projects\claimgate\client\ClaimGate.xprj" -O <출력폴더> -B "$sdk\nexacrolib" -GENERATERULE "$sdk\generate" -REGENERATE
   ```
-  → 출력 폴더를 Tomcat `webapps\cgui`로 통째 복사 → `http://localhost:8080/cgui/index.html`
-- README를 처음 보는 사람용 사용 설명서로 전면 개편 (10분 따라 하기는 02·04·05를 넣은 상태 기준. 2번 신규 접수 `P-AU-2026-000101`·사고일 12-05 → R01+R02 = 고위험 70점: R02는 이번 건 포함 같은 증권 3건째라서, `04`의 SG2026120600006이 있어야 성립)
-- 그다음: README에 **화면 캡처**(사용자 촬영 → `docs/img/`), 아키텍처 그림, ERD 이미지 / `docs/설계.md` 갱신
+  → 출력 폴더를 Tomcat `webapps\cgui`로 통째 복사 → `http://localhost:8080/cgui/index.html` → Claude in Chrome으로 검증 (alert/confirm은 console 로그로 바꿔 끼우기, 6장 참고)
+- IntelliJ: `server/pom.xml`을 Open as Project, SDK 17. IntelliJ 자체 실행기로 테스트하면 `-Dai.provider=fake` 필요 (Maven 탭 `test`는 pom 설정 적용)
+
+### 다음 세션 시작 멘트 예시
+"CLAUDE.md 읽고 이어가자" → 5장 "다음 할 일" 1번(최종 테스트 결과 확인)부터. 사용자가 캡처를 주면 2번, AI 확장을 원하면 3번 목록에서 고르게 제안.
