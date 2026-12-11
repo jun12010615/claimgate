@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 화면명   : cm01_001_t 사용자 관리 (시스템관리 > 사용자 관리, 관리자 전용)
+ * 작성자   : 강준일
+ * 작성일   : 2026.12.12
+ * 비밀번호 해시는 어떤 조회에서도 내려보내지 않는다.
+-->
+<mapper namespace="cm01_001_tMapper">
+
+	<!-- 사용자 목록 -->
+	<select id="selectMain" parameterType="HashMap" resultType="HashMap">
+		SELECT U.USER_NO
+		     , U.USER_NM
+		     , U.GWONHAN_CD
+		     , U.TEAM_CD
+		     , U.SAYONG_YN
+		     , U.LOGIN_FAIL_CNT
+		     , CASE WHEN U.LOGIN_FAIL_CNT >= 5 THEN 'Y' ELSE 'N' END AS LOCK_YN
+		     , U.PW_CHG_REQ_YN
+		     , TO_CHAR(U.LAST_LOGIN_DT, 'YYYYMMDDHH24MISS')         AS LAST_LOGIN_DT
+		     , TO_CHAR(U.PW_CHG_DT, 'YYYYMMDD')                     AS PW_CHG_DT
+		     , (SELECT COUNT(*)
+		          FROM SG_SAGO_M S
+		         WHERE S.DAMDANG_NO = U.USER_NO
+		           AND S.SANGTAE_CD IN ('20', '30', '40'))           AS JINHAENG_CNT
+		     , U.VERSION_NO
+		  FROM CM_USER_M U
+		 WHERE 1 = 1
+		<if test='SEARCH != null and SEARCH != ""'>
+		   AND (   U.USER_NO LIKE UPPER(#{SEARCH}) || '%'
+		        OR U.USER_NM LIKE #{SEARCH} || '%')
+		</if>
+		<if test='GWONHAN_CD != null and GWONHAN_CD != ""'>
+		   AND U.GWONHAN_CD = #{GWONHAN_CD}
+		</if>
+		<if test='TEAM_CD != null and TEAM_CD != ""'>
+		   AND U.TEAM_CD = #{TEAM_CD}
+		</if>
+		<if test='SAYONG_YN != null and SAYONG_YN != ""'>
+		   AND U.SAYONG_YN = #{SAYONG_YN}
+		</if>
+		 ORDER BY U.GWONHAN_CD
+		        , U.USER_NO
+	</select>
+
+	<!-- 저장 전 현재값 (DB 기준 검증용) -->
+	<select id="selectUser" parameterType="HashMap" resultType="HashMap">
+		SELECT USER_NO
+		     , USER_NM
+		     , GWONHAN_CD
+		     , TEAM_CD
+		     , SAYONG_YN
+		     , LOGIN_FAIL_CNT
+		     , VERSION_NO
+		  FROM CM_USER_M
+		 WHERE USER_NO = #{USER_NO}
+	</select>
+
+	<!-- 공통코드 존재 여부 (권한 CM010 / 팀 CM020) -->
+	<select id="selectCodeCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM CM_CODE_C
+		 WHERE GROUP_CD  = #{GROUP_CD}
+		   AND COM_CD    = #{COM_CD}
+		   AND SAYONG_YN = 'Y'
+	</select>
+
+	<!-- 진행 중(배정·심사중·결재요청) 담당 사고 건수 -->
+	<select id="selectJinhaengCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM SG_SAGO_M
+		 WHERE DAMDANG_NO = #{USER_NO}
+		   AND SANGTAE_CD IN ('20', '30', '40')
+	</select>
+
+	<!-- 등록: 임시 비밀번호 + 다음 로그인 때 변경 강제 -->
+	<insert id="insertUser" parameterType="HashMap">
+		INSERT INTO CM_USER_M (
+		       USER_NO
+		     , USER_NM
+		     , PASSWORD_HASH
+		     , GWONHAN_CD
+		     , TEAM_CD
+		     , LOGIN_FAIL_CNT
+		     , PW_CHG_REQ_YN
+		     , SAYONG_YN
+		     , VERSION_NO
+		     , INS_ID
+		     , INS_DT
+		     , INS_PGM
+		     , UPD_ID
+		     , UPD_DT
+		     , UPD_PGM
+		) VALUES (
+		       #{USER_NO}
+		     , #{USER_NM}
+		     , #{PASSWORD_HASH}
+		     , #{GWONHAN_CD}
+		     , #{TEAM_CD, jdbcType=VARCHAR}
+		     , 0
+		     , 'Y'
+		     , #{SAYONG_YN}
+		     , 0
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , #{PGM_ID, jdbcType=VARCHAR}
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , #{PGM_ID, jdbcType=VARCHAR}
+		)
+	</insert>
+
+	<!-- 수정: 이름·권한·팀·사용여부 (버전이 같을 때만) -->
+	<update id="updateUser" parameterType="HashMap">
+		UPDATE CM_USER_M
+		   SET USER_NM    = #{USER_NM}
+		     , GWONHAN_CD = #{GWONHAN_CD}
+		     , TEAM_CD    = #{TEAM_CD, jdbcType=VARCHAR}
+		     , SAYONG_YN  = #{SAYONG_YN}
+		     , VERSION_NO = VERSION_NO + 1
+		     , UPD_ID     = #{session.USER_NO}
+		     , UPD_DT     = SYSDATE
+		     , UPD_PGM    = #{PGM_ID, jdbcType=VARCHAR}
+		 WHERE USER_NO    = #{USER_NO}
+		   AND VERSION_NO = #{VERSION_NO}
+	</update>
+
+	<!-- 비밀번호 초기화: 임시 비밀번호 + 변경 강제 + 잠금 해제 -->
+	<update id="updateResetPassword" parameterType="HashMap">
+		UPDATE CM_USER_M
+		   SET PASSWORD_HASH  = #{PASSWORD_HASH}
+		     , PW_CHG_REQ_YN  = 'Y'
+		     , LOGIN_FAIL_CNT = 0
+		     , VERSION_NO     = VERSION_NO + 1
+		     , UPD_ID         = #{session.USER_NO}
+		     , UPD_DT         = SYSDATE
+		     , UPD_PGM        = #{PGM_ID, jdbcType=VARCHAR}
+		 WHERE USER_NO    = #{USER_NO}
+		   AND VERSION_NO = #{VERSION_NO}
+	</update>
+
+	<!-- 잠금 해제 -->
+	<update id="updateUnlock" parameterType="HashMap">
+		UPDATE CM_USER_M
+		   SET LOGIN_FAIL_CNT = 0
+		     , VERSION_NO     = VERSION_NO + 1
+		     , UPD_ID         = #{session.USER_NO}
+		     , UPD_DT         = SYSDATE
+		     , UPD_PGM        = #{PGM_ID, jdbcType=VARCHAR}
+		 WHERE USER_NO    = #{USER_NO}
+		   AND VERSION_NO = #{VERSION_NO}
+	</update>
+
+</mapper>

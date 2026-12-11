@@ -32,7 +32,10 @@ CREATE TABLE CM_USER_M (
      , TEAM_CD        VARCHAR2(10)                            /* CM020 */
      , LOGIN_FAIL_CNT NUMBER(2)     DEFAULT 0   NOT NULL      /* 5회 이상이면 잠금 */
      , LAST_LOGIN_DT  DATE
+     , PW_CHG_REQ_YN  CHAR(1)       DEFAULT 'N' NOT NULL      /* Y: 임시 비밀번호 → 다음 로그인 때 변경 강제 */
+     , PW_CHG_DT      DATE                                    /* 마지막 비밀번호 변경일 */
      , SAYONG_YN      CHAR(1)       DEFAULT 'Y' NOT NULL
+     , VERSION_NO     NUMBER(10)    DEFAULT 0   NOT NULL      /* 관리자 변경·비밀번호 변경마다 +1 (낙관적 락 + 기존 세션 무효화) */
      , INS_ID         VARCHAR2(20)
      , INS_DT         DATE          DEFAULT SYSDATE
      , INS_PGM        VARCHAR2(30)

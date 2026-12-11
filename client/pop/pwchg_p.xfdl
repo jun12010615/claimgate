@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="pwchg_p" width="440" height="300" titletext="비밀번호 변경" background="#ffffff" onload="form_onload">
+    <Layouts>
+      <Layout width="440" height="300" screenid="Desktop_screen">
+        <Static id="staNotice" taborder="0" text="" left="20" top="14" right="20" height="44" padding="0px 10px" borderRadius="4px" wordWrap="char" font="normal 12px/normal &quot;Malgun Gothic&quot;" background="#f3f5f9" color="#33415c"/>
+        <Static id="staCUR_PASSWORD" taborder="1" text="현재 비밀번호 *" left="20" top="72" width="110" height="30"/>
+        <Edit id="edtCUR_PASSWORD" taborder="2" left="130" top="72" right="20" height="30" password="true" maxlength="50" onkeyup="edt_onkeyup"/>
+        <Static id="staNEW_PASSWORD" taborder="3" text="새 비밀번호 *" left="20" top="110" width="110" height="30"/>
+        <Edit id="edtNEW_PASSWORD" taborder="4" left="130" top="110" right="20" height="30" password="true" maxlength="20" onkeyup="edt_onkeyup"/>
+        <Static id="staNEW_PASSWORD2" taborder="5" text="새 비밀번호 확인 *" left="20" top="148" width="110" height="30"/>
+        <Edit id="edtNEW_PASSWORD2" taborder="6" left="130" top="148" right="20" height="30" password="true" maxlength="20" onkeyup="edt_onkeyup"/>
+        <Static id="staGuide" taborder="7" text="8~20자, 영문·숫자·특수문자를 각각 1자 이상 포함 (사번 포함 불가)" left="130" top="182" right="20" height="40" wordWrap="char" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Button id="btnSave" taborder="8" text="변경" right="108" bottom="16" width="80" height="32" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 13px/normal &quot;Malgun Gothic&quot;" onclick="btnSave_onclick"/>
+        <Button id="btnClose" taborder="9" text="닫기" right="20" bottom="16" width="80" height="32" onclick="btnClose_onclick"/>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsPw">
+        <ColumnInfo>
+          <Column id="CUR_PASSWORD" type="STRING" size="50"/>
+          <Column id="NEW_PASSWORD" type="STRING" size="20"/>
+          <Column id="NEW_PASSWORD2" type="STRING" size="20"/>
+        </ColumnInfo>
+        <Rows>
+          <Row/>
+        </Rows>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="edtCUR_PASSWORD" propid="value" datasetid="dsPw" columnid="CUR_PASSWORD"/>
+      <BindItem id="item1" compid="edtNEW_PASSWORD" propid="value" datasetid="dsPw" columnid="NEW_PASSWORD"/>
+      <BindItem id="item2" compid="edtNEW_PASSWORD2" propid="value" datasetid="dsPw" columnid="NEW_PASSWORD2"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : pwchg_p
+ * 화면설명    : 비밀번호 변경 (팝업, 상단 [비밀번호 변경] 또는 임시 비밀번호 로그인 직후 강제 호출)
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.12
+ *
+ * 호출 규칙
+ *   paramFORCE : "Y" 임시 비밀번호 로그인 → 바꾸지 않고 닫으면 호출한 쪽(frameTop)이 로그아웃
+ * 반환값
+ *   "OK" 변경 완료 / "LOCKED" 현재 비밀번호 5회 오류로 잠김 / 없음 = 취소
+ * 정책 검사의 기준은 서버(PasswordPolicy). 화면 검사는 빠른 안내용
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.fv_force      = false;
+this.POLICY_GUIDE  = "";   // 서버 응답 변수 (정책 안내문)
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+	this.fv_force = (this.getOwnerFrame().paramFORCE == "Y");
+
+	if (this.fv_force) {
+		this.staNotice.set_text("임시 비밀번호로 로그인했습니다.\n본인만 아는 비밀번호로 변경해야 이용할 수 있습니다.");
+		this.staNotice.set_background("#fff1cc");
+		this.staNotice.set_color("#8a5a00");
+		this.btnClose.set_text("로그아웃");
+	} else {
+		this.staNotice.set_text("현재 비밀번호를 확인한 뒤 새 비밀번호로 변경합니다.\n변경하면 다른 PC에서 로그인한 세션은 종료됩니다.");
+	}
+	this.fnSelectPolicy();
+	this.edtCUR_PASSWORD.setFocus();
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 정책 안내문 조회 (서버와 같은 문장을 보여 주기 위함)
+ * Parameter :
+ */
+this.fnSelectPolicy = function() {
+	this.gfnTransaction("SELECT_POLICY", "/login/selectPasswordPolicy.do", "", "", "", "fnCallback");
+};
+
+/* 함수설명 : 비밀번호 변경
+ * Parameter :
+ */
+this.fnSave = function() {
+	var strArg  = " CUR_PASSWORD=" + nexacro.wrapQuote(this.dsPw.getColumn(0, "CUR_PASSWORD"));
+	    strArg += " NEW_PASSWORD=" + nexacro.wrapQuote(this.dsPw.getColumn(0, "NEW_PASSWORD"));
+
+	this.gfnTransaction("SAVE_PW", "/login/changePassword.do", "", "", strArg, "fnCallback");
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	if (strSvcID == "SAVE_PW") {
+		this.fnClearPw();   // 성공·실패와 무관하게 입력한 비밀번호는 지운다
+	}
+	if (nErrorCode < 0) {
+		if (strSvcID == "SAVE_PW" && String(strErrorMag).indexOf("잠겼습니다") >= 0) {
+			this.close("LOCKED");
+		}
+		return;
+	}
+
+	switch (strSvcID) {
+		case "SELECT_POLICY":
+			if (!this.gfnIsNull(this.POLICY_GUIDE)) this.staGuide.set_text(this.POLICY_GUIDE);
+			break;
+
+		case "SAVE_PW":
+			this.close("OK");
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : 변경 전 검증 (편의용 1차 검증. 최종 검증은 서버)
+ * Parameter :
+ */
+this.fnPreSave = function() {
+	var sCur  = this.gfnNvl(this.dsPw.getColumn(0, "CUR_PASSWORD"), "");
+	var sNew  = this.gfnNvl(this.dsPw.getColumn(0, "NEW_PASSWORD"), "");
+	var sNew2 = this.gfnNvl(this.dsPw.getColumn(0, "NEW_PASSWORD2"), "");
+
+	if (sCur == "") {
+		this.gfnAlertMsg("현재 비밀번호 은(는) 필수입력항목입니다.");
+		this.edtCUR_PASSWORD.setFocus();
+		return false;
+	}
+	if (sNew == "") {
+		this.gfnAlertMsg("새 비밀번호 은(는) 필수입력항목입니다.");
+		this.edtNEW_PASSWORD.setFocus();
+		return false;
+	}
+	if (sNew.length < 8 || sNew.length > 20) {
+		this.gfnAlertMsg("비밀번호는 8~20자로 입력하세요.");
+		this.edtNEW_PASSWORD.setFocus();
+		return false;
+	}
+	if (sNew != sNew2) {
+		this.gfnAlertMsg("새 비밀번호와 확인 값이 다릅니다.");
+		this.edtNEW_PASSWORD2.setFocus();
+		return false;
+	}
+	return true;
+};
+
+/* 함수설명 : 입력한 비밀번호 지우기
+ * Parameter :
+ */
+this.fnClearPw = function() {
+	this.dsPw.setColumn(0, "CUR_PASSWORD", "");
+	this.dsPw.setColumn(0, "NEW_PASSWORD", "");
+	this.dsPw.setColumn(0, "NEW_PASSWORD2", "");
+	this.edtCUR_PASSWORD.setFocus();
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+this.btnSave_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.fnPreSave()) {
+		this.fnSave();
+	}
+};
+
+/* 함수설명 : 닫기 (강제 변경이면 버튼 이름이 "로그아웃", 처리는 호출한 쪽 콜백에서)
+ * Parameter :
+ */
+this.btnClose_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.close();
+};
+
+/* 함수설명 : Enter → 다음 칸, 마지막 칸이면 변경
+ * Parameter :
+ */
+this.edt_onkeyup = function(obj:nexacro.Edit,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode != 13) return;
+	if (obj == this.edtCUR_PASSWORD) {
+		this.edtNEW_PASSWORD.setFocus();
+	} else if (obj == this.edtNEW_PASSWORD) {
+		this.edtNEW_PASSWORD2.setFocus();
+	} else {
+		this.btnSave.click();
+	}
+};
+]]></Script>
+  </Form>
+</FDL>

@@ -10,9 +10,20 @@
 		     , GWONHAN_CD
 		     , TEAM_CD
 		     , LOGIN_FAIL_CNT
+		     , PW_CHG_REQ_YN
+		     , VERSION_NO
 		  FROM CM_USER_M
 		 WHERE USER_NO   = #{USER_NO}
 		   AND SAYONG_YN = 'Y'
+	</select>
+
+	<!-- 세션 유효성 확인 (요청마다 호출: PK 한 건, 해시는 읽지 않음) -->
+	<select id="selectUserState" parameterType="HashMap" resultType="HashMap">
+		SELECT SAYONG_YN
+		     , LOGIN_FAIL_CNT
+		     , VERSION_NO
+		  FROM CM_USER_M
+		 WHERE USER_NO = #{USER_NO}
 	</select>
 
 	<!-- 로그인 성공: 실패횟수 초기화 -->
@@ -28,6 +39,21 @@
 		UPDATE CM_USER_M
 		   SET LOGIN_FAIL_CNT = LOGIN_FAIL_CNT + 1
 		 WHERE USER_NO = #{USER_NO}
+	</update>
+
+	<!-- 본인 비밀번호 변경: 변경 강제 해제, 버전 +1 (같은 사번의 다른 세션은 끊김) -->
+	<update id="updatePassword" parameterType="HashMap">
+		UPDATE CM_USER_M
+		   SET PASSWORD_HASH  = #{PASSWORD_HASH}
+		     , PW_CHG_REQ_YN  = 'N'
+		     , PW_CHG_DT      = SYSDATE
+		     , LOGIN_FAIL_CNT = 0
+		     , VERSION_NO     = VERSION_NO + 1
+		     , UPD_ID         = #{USER_NO}
+		     , UPD_DT         = SYSDATE
+		     , UPD_PGM        = 'pwchg_p'
+		 WHERE USER_NO   = #{USER_NO}
+		   AND SAYONG_YN = 'Y'
 	</update>
 
 	<!-- 권한별 메뉴 (권한 있는 화면 + 그 상위 메뉴) -->

@@ -35,6 +35,7 @@
           <Column id="USER_NM" type="STRING" size="50"/>
           <Column id="GWONHAN_CD" type="STRING" size="2"/>
           <Column id="TEAM_CD" type="STRING" size="10"/>
+          <Column id="PW_CHG_REQ_YN" type="STRING" size="1"/>
         </ColumnInfo>
       </Dataset>
       <Dataset id="dsMenu">
@@ -131,6 +132,11 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 			this.objApp.gvLeftFrame.form.fnInitMenu();
 			this.objApp.gvWorkFrame.set_formurl("frame::frameHome.xfdl");
 			this.objApp.gvRootFrameSet.set_separatesize("0,*");
+
+			// 임시 비밀번호(신규 등록·관리자 초기화) → 변경 팝업 강제 (서버도 변경 전 업무 요청을 막음)
+			if (this.objApp.gdsUserInfo.getColumn(0, "PW_CHG_REQ_YN") == "Y") {
+				this.objApp.gvTopFrame.form.fnOpenPwChg(true);
+			}
 			break;
 	}
 };

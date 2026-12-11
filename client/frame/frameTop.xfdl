@@ -5,13 +5,14 @@
       <Layout width="1366" height="52" screenid="Desktop_screen">
         <Static id="staLogo" taborder="0" text="ClaimGate" left="20" top="0" width="180" height="52" font="bold 20px/normal &quot;Malgun Gothic&quot;" color="#ffffff"/>
         <Static id="staTitle" taborder="1" text="" left="240" top="0" width="500" height="52" font="bold 15px/normal &quot;Malgun Gothic&quot;" color="#cfdcf0"/>
-        <Static id="staUserNm" taborder="2" text="" right="120" top="0" width="320" height="52" textAlign="right" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#ffffff"/>
+        <Static id="staUserNm" taborder="2" text="" right="230" top="0" width="320" height="52" textAlign="right" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#ffffff"/>
+        <Button id="btnPwChg" taborder="4" text="비밀번호 변경" right="114" top="12" width="104" height="28" background="transparent" border="1px solid #8ea6c8" borderRadius="4px" color="#ffffff" font="normal 13px/normal &quot;Malgun Gothic&quot;" onclick="btnPwChg_onclick"/>
         <Button id="btnLogout" taborder="3" text="로그아웃" right="20" top="12" width="84" height="28" background="transparent" border="1px solid #8ea6c8" borderRadius="4px" color="#ffffff" font="normal 13px/normal &quot;Malgun Gothic&quot;" onclick="btnLogout_onclick"/>
       </Layout>
     </Layouts>
     <Script type="xscript5.1"><![CDATA[/*******************************************************************************
  * 화면명      : frameTop
- * 화면설명    : 상단 (로고, 현재 화면명, 사용자, 로그아웃)
+ * 화면설명    : 상단 (로고, 현재 화면명, 사용자, 비밀번호 변경, 로그아웃)
  * 작성자      : 강준일
  * 작성일      : 2026.12.11
  ******************************************************************************/
@@ -58,6 +59,28 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 	}
 };
 
+/* 함수설명 : [필수] 팝업 콜백
+ * Parameter : strId - 팝업 ID, strVal - 반환값 ("OK" 변경 / "LOCKED" 잠김 / 없음 = 취소)
+ */
+this.fnPopupCallback = function(strId, strVal) {
+	if (strId != "popPwChg") return;
+
+	if (strVal == "OK") {
+		this.objApp.gdsUserInfo.setColumn(0, "PW_CHG_REQ_YN", "N");
+		this.gfnAlertMsg("비밀번호가 변경되었습니다.");
+		return;
+	}
+	if (strVal == "LOCKED") {
+		this.gfnGoLogin();    // 서버가 이미 세션을 끊음
+		return;
+	}
+	// 임시 비밀번호 상태에서 변경하지 않고 닫음 → 서버도 업무 요청을 막고 있으므로 로그아웃
+	if (this.objApp.gdsUserInfo.getColumn(0, "PW_CHG_REQ_YN") == "Y") {
+		this.gfnAlertMsg("비밀번호를 변경해야 이용할 수 있습니다. 로그아웃합니다.");
+		this.fnLogout();
+	}
+};
+
 /************************************************************************************************
  * 사용자 FUNCTION 영역
 ************************************************************************************************/
@@ -69,6 +92,15 @@ this.fnInit = function() {
 	this.staUserNm.set_text(this.gfnGetGwonhanNm(objUser.getColumn(0, "GWONHAN_CD"))
 	                      + "  " + objUser.getColumn(0, "USER_NM") + " 님");
 	this.fnSetTitle("");
+};
+
+/* 함수설명 : 비밀번호 변경 팝업 (frameLogin에서 임시 비밀번호 로그인 시 강제 호출)
+ * Parameter : bForce - true: 변경하지 않으면 로그아웃
+ */
+this.fnOpenPwChg = function(bForce) {
+	var oArg    = { paramFORCE : bForce ? "Y" : "N" };
+	var oOption = { titletext : "비밀번호 변경", width : 440, height : 340 };
+	this.gfnOpenPopup("popPwChg", "pop::pwchg_p.xfdl", oArg, "fnPopupCallback", oOption);
 };
 
 /* 함수설명 : 현재 화면명 표시 (frameLeft에서 호출)
@@ -91,6 +123,14 @@ this.btnLogout_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
 
 	if (!this.gfnConfirmMsg("로그아웃 하시겠습니까?")) return;
 	this.fnLogout();
+};
+
+/* 함수설명 : 비밀번호 변경 버튼 클릭
+ * Parameter :
+ */
+this.btnPwChg_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.fnOpenPwChg(false);
 };
 ]]></Script>
   </Form>

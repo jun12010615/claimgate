@@ -20,12 +20,23 @@ public class LoginDAO extends EgovAbstractMapper {
 		return selectOne("LoginMapper.selectUser", param("USER_NO", userNo));
 	}
 
+	/** 세션 유효성 확인용 (사용 여부·잠금·버전만) */
+	public Map<String, Object> selectUserState(String userNo) {
+		return selectOne("LoginMapper.selectUserState", param("USER_NO", userNo));
+	}
+
 	public int updateLoginSuccess(String userNo) {
 		return update("LoginMapper.updateLoginSuccess", param("USER_NO", userNo));
 	}
 
 	public int updateLoginFail(String userNo) {
 		return update("LoginMapper.updateLoginFail", param("USER_NO", userNo));
+	}
+
+	public int updatePassword(String userNo, String passwordHash) {
+		Map<String, Object> p = param("USER_NO", userNo);
+		p.put("PASSWORD_HASH", passwordHash);
+		return update("LoginMapper.updatePassword", p);
 	}
 
 	public List<Map<String, Object>> selectMenu(String gwonhanCd) {

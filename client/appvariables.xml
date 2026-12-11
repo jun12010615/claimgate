@@ -7,6 +7,7 @@
         <Column id="USER_NM" type="STRING" size="50"/>
         <Column id="GWONHAN_CD" type="STRING" size="2"/>
         <Column id="TEAM_CD" type="STRING" size="10"/>
+        <Column id="PW_CHG_REQ_YN" type="STRING" size="1"/>
       </ColumnInfo>
     </Dataset>
     <Dataset id="gdsMenu">

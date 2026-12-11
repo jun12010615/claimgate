@@ -58,6 +58,7 @@
     <Service prefixid="frame" type="form" url="./frame/" version="0" cachelevel="session" include_subdir="false" communicationversion="0"/>
     <Service prefixid="ins" type="form" url="./ins/" version="0" cachelevel="session" include_subdir="true" communicationversion="0"/>
     <Service prefixid="pop" type="form" url="./pop/" version="0" cachelevel="session" include_subdir="true" communicationversion="0"/>
+    <Service prefixid="cmmn" type="form" url="./cmmn/" version="0" cachelevel="session" include_subdir="true" communicationversion="0"/>
     <Service prefixid="svcurl" type="JSP" url="http://localhost:8080/cg/" version="0" cachelevel="none" communicationversion="0"/>
   </Services>
   <Protocols/>
