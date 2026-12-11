@@ -1,13 +1,23 @@
 # ClaimGate — Claude Code 작업 인계
 
 > 이 파일과 `CLAUDE.local.md`(비공개, gitignore)만 읽으면 다음 세션에서 바로 이어서 작업할 수 있게 정리한 문서.
-> 마지막 갱신: 2026-12-11 (밤, AI 심사 보조 추가)
+> 마지막 갱신: 2026-12-11 (밤, README 사용자 매뉴얼 정리)
+> 사람이 처음 볼 때는 **`README.md`** 가 사용 설명서(누구를 위한·기능·역할별 사용법·10분 따라 하기·SQL 팁). 이 파일은 개발 인계용.
 
 ---
 
 ## 1. 한눈에
 
 **보험금이 나가기 전 반드시 거치는 두 개의 관문**을 구현한 사고보험금 심사·지급 백오피스.
+
+**누가 쓰나**: 보험사·손해사정 회사 직원 4역할 (고객용 아님, 사내 시스템)
+
+| 역할 (권한코드) | 하는 일 | 메뉴 | 계정 |
+|---|---|---|---|
+| 접수담당 (01) | 사고 접수·수정·접수취소 | 사고 접수·배정 | `R0001` |
+| 손해사정사 (02) | 배정 건 심사 시작·손해액 산정·결재요청, **✦ AI 심사 보조** | 심사 등록 | `A0001` `A0002`(T1) `A0003`(T2) |
+| 심사팀장 (03) | 자기 팀 사정사에게 배정, 자기 팀 건 승인·반려 | 사고 접수·배정, 심사 결재, 지급 현황(조회) | `M0001` `M0002`(T1) |
+| 관리자 (09) | 은행 전송·모의 은행·대사 실행, 전체 조회 | 전부 | `Z0001` |
 
 | 관문 | 막는 것 | 구현 |
 |---|---|---|
@@ -109,6 +119,8 @@ IntelliJ에서 하려면: 오른쪽 Maven 탭 → `claimgate > Lifecycle > packa
 | 메뉴를 눌러도 빈 화면 | 런타임 창 닫고 Generate → Launch (④ 경고) |
 | 세션이 만료되었습니다 | Tomcat을 재시작하면 세션이 사라짐 → 다시 로그인 |
 | 계정이 잠겼습니다 | 비밀번호 5회 실패. SQL Developer에서 `UPDATE CM_USER_M SET LOGIN_FAIL_CNT = 0 WHERE USER_NO = '사번'; COMMIT;` |
+| AI 팝업에 "AI 인증 정보(API 키)가 없거나…" | `setenv.bat`의 `ANTHROPIC_API_KEY` 확인 → **Tomcat 재시작** (심사는 AI 없이 계속 가능) |
+| "오늘 AI 검토 한도(50건)를 모두 사용했습니다" | 다음 날 또는 `globals.properties` `ai.daily.limit` 조정 후 재배포 |
 
 ### ⑥ SQL Developer로 DB 보기
 **접속 만들기 (처음 한 번)**
@@ -167,6 +179,45 @@ SELECT USER_NO, USER_NM, GWONHAN_CD, TEAM_CD, LOGIN_FAIL_CNT FROM CM_USER_M ORDE
 > ⚠️ **SQL Developer는 자동 커밋이 꺼져 있다.** UPDATE/INSERT/DELETE 후 반드시 `COMMIT;` (또는 툴바의 커밋 버튼).
 > 커밋하지 않으면 ① 앱에서는 바뀐 값이 안 보이고 ② **그 행이 잠겨서 앱의 저장이 멈춘 것처럼 대기**한다. 되돌리려면 `ROLLBACK;`.
 > 샘플 데이터를 처음 상태로 되돌리려면 2장 "DB 재구성" 명령 (전부 지우고 다시 적재).
+
+---
+
+## 2-2. 역할별 조작 요약 · 시연 데이터 · SQL 팁
+
+> 자세한 버전은 `README.md` 5~7장 (역할별 사용법 / 10분 따라 하기 / 시연 데이터와 SQL 팁). 아래는 빠르게 보는 요약.
+
+### 역할별 조작 (화면 공통: [조회] → 행 클릭 → 아래 상세에서 작업, 회색 버튼 = 지금 역할·상태로 불가)
+| 로그인 | 화면 | 조작 → 결과 |
+|---|---|---|
+| `R0001` | 사고 접수·배정 | [신규 접수] → `*` 항목 입력 → [저장] → 접수(10) + Gate 1 점수 / 접수 건 수정 → 점수 재계산 / [접수취소] → 99 |
+| `M0001` | 사고 접수·배정 | 접수·배정 건 선택 → 담당 사정사 [검색] 팝업(자기 팀, 업무량순, Enter·1건 자동 선택) → [저장] → 배정(20) |
+| `A0001` | 심사 등록 | 배정 건 [심사 시작] → 30 → (선택) ✦ AI 심사 보조 → [의견란에 가져가기] → 손해액·자기부담·결과·의견 → [저장] 또는 [결재요청] → 40 |
+| `M0001` | 심사 결재 | 결재요청 건 선택 → 승인(지급: 은행·예금주·계좌 / 고위험이면 확인 사유 필수) → 50 + 지급 지시 / 부지급 → 80 / 반려(사유 필수) → 30 |
+| `Z0001` | 지급 현황·대사 | ① 은행 전송(01→02, 전송일=오늘) → ② 모의 은행(시연용 결과 적재) → 기준일 선택 ③ 대사 실행 → 일치만 지급완료(60) |
+
+### 시연 데이터 (Oracle)
+| 스크립트 | 내용 | 다시 실행하면 |
+|---|---|---|
+| `02_seed.sql` | 기본 사고 5건: `…0100001` 접수·M / `…0200002` 접수·**H** / `…0300003` 배정(A0001) / `…0400004` 심사중(A0001) / `…0500005` 결재요청(A0002, M0001·M0002가 결재) | (전체 재구성 때만) |
+| `04_demo_daesa.sql` | 기준일 **2026-12-10** 지급 5건 + 은행 결과 → 대사 시 6가지 판정 각 1건 | 이 스크립트 데이터만 지우고 **처음 상태로** |
+| `05_demo_ai.sql` | `SG2026120900011` 상해·심사중·A0001·**H**, 모순을 숨긴 긴 서술 | 사고 상태와 **AI 검토 결과까지 지움 → 다음 AI 실행은 새 호출 = 과금(약 $0.05)**. 결과만 보여 줄 거면 돌리지 말 것 |
+
+- `② 모의 은행`은 "지급요청인데 은행 결과 없는 건" **전부**를 처리 → 12-10의 은행결과누락 건도 채워져서 다시 대사하면 일치로 바뀜 → `04` 재실행으로 복구
+- 실행: `sqlplus claimgate/<pw>@localhost:1521/XEPDB1` → `set define off` → `@db/0x_….sql` (SQL Developer면 파일 열고 F5 후 COMMIT). 한글 깨지면 `NLS_LANG=AMERICAN_AMERICA.AL32UTF8`
+- 결재·심사 연습 건 개별 복구 SQL은 6장 함정 표의 "Oracle 실서버로 결재/심사 시험 후 샘플 데이터 복구" 행
+
+### 자주 쓰는 확인 SQL
+```sql
+-- 지급 지시 (사고당 1건인지, 전송일)
+SELECT JIGEUP_NO, SAGO_NO, JIGEUP_AMT, JIGEUP_SANGTAE_CD, YOCHEONG_DT, IDEM_KEY FROM JG_JIGEUP_M ORDER BY JIGEUP_NO;
+-- 대사 실행 요약 / 상세
+SELECT DAESA_DT, CHONG_CNT, ILCHI_CNT, ICHANG_CNT, SILHAENG_CNT, SILHAENG_ID FROM JG_DAESA_M ORDER BY DAESA_DT DESC;
+SELECT * FROM JG_DAESA_H WHERE DAESA_DT = '20261210';
+-- AI 검토 기록 (결과 01 완료 / 02 실패 / 03 거절, 모델·프롬프트 버전·토큰·ms)
+SELECT GEOMTO_NO, SAGO_NO, RSLT_CD, MODEL_ID, PROMPT_VER, IN_TOKEN_CNT, OUT_TOKEN_CNT, SOYO_MS, ORYU_MSG, INS_ID, INS_DT FROM SS_AI_GEOMTO_M ORDER BY GEOMTO_NO DESC;
+-- 오늘 실제 AI 호출 수 (한도 ai.daily.limit=50, 캐시 재사용은 행이 안 생김)
+SELECT COUNT(*) FROM SS_AI_GEOMTO_M WHERE INS_DT >= TRUNC(SYSDATE);
+```
 
 ---
 
@@ -288,7 +339,7 @@ claimgate/
 3. ~~ss01_001_t 심사 등록~~ ✅ (런타임 확인 완료)
 4. ~~jg01_001_t 지급 현황·대사 + 일일 대사 배치~~ ✅ (HTML5 확인. **넥사크로 런타임에서 Z0001로 기준일 2026-12-10 대사 실행 한 번 눌러볼 것**)
 4-1. ~~AI 심사 보조~~ ✅ 실제 호출 확인. 키는 `setenv.bat`의 `ANTHROPIC_API_KEY` (저장소 밖). 시연: A0001 → 심사 등록 → SG2026120900011 → ✦ AI 심사 보조 (지금은 실호출 결과가 저장돼 있어 바로 보임. `05_demo_ai.sql`을 다시 돌리면 결과가 지워지고 다음 실행은 새 호출·과금)
-5. **제출용 정리 (12/17까지)** — README 완성(아키텍처 그림, ERD 이미지, 화면 캡처, 설계 이유), docs 갱신
+5. **제출용 정리 (12/17까지)** — ✅ README 사용 설명서(누구를 위한·기능·상태표·실행·역할별 사용법·10분 따라 하기·시연 데이터/SQL 팁·문제 해결·핵심 설계) / 남은 것: **화면 캡처(사용자가 런타임에서 촬영)**, 아키텍처 그림·ERD 이미지, `docs/설계.md` AI 섹션
 6. 제출 후: 개인정보 접속기록(`CM_JEOPSOK_LOG_H`, 인터셉터 afterCompletion), 엑셀 다운로드, REST 어댑터(같은 Service 재사용), Linux Apache+Tomcat 배포, HTML5 Generate 후 같은 Tomcat(`/cg/ui/`) 배포, **시연 영상(넥사크로 평가판 만료 전)**
 
 ---
@@ -346,4 +397,5 @@ claimgate/
   & "C:\Program Files\TOBESOFT\Nexacro N\Tools\nexacrodeploy.exe" -P "C:\Users\user\projects\claimgate\client\ClaimGate.xprj" -O <출력폴더> -B "$sdk\nexacrolib" -GENERATERULE "$sdk\generate" -REGENERATE
   ```
   → 출력 폴더를 Tomcat `webapps\cgui`로 통째 복사 → `http://localhost:8080/cgui/index.html`
-- 그다음: **README 정리 (12/17)** — 아키텍처 그림, ERD, 화면 캡처, 설계 이유 (Gate 1·2 + AI 보조)
+- README를 처음 보는 사람용 사용 설명서로 전면 개편 (10분 따라 하기는 02·04·05를 넣은 상태 기준. 2번 신규 접수 `P-AU-2026-000101`·사고일 12-05 → R01+R02 = 고위험 70점: R02는 이번 건 포함 같은 증권 3건째라서, `04`의 SG2026120600006이 있어야 성립)
+- 그다음: README에 **화면 캡처**(사용자 촬영 → `docs/img/`), 아키텍처 그림, ERD 이미지 / `docs/설계.md` 갱신
