@@ -1,0 +1,193 @@
+# ClaimGate — Claude Code 작업 인계
+
+> 이 파일과 `CLAUDE.local.md`(비공개, gitignore)만 읽으면 다음 세션에서 바로 이어서 작업할 수 있게 정리한 문서.
+> 마지막 갱신: 2026-12-11
+
+---
+
+## 1. 한눈에
+
+**보험금이 나가기 전 반드시 거치는 두 개의 관문**을 구현한 사고보험금 심사·지급 백오피스.
+
+| 관문 | 막는 것 | 구현 |
+|---|---|---|
+| **Gate 1** 의심 청구 | 잘못 나가는 돈 (사기·과다 청구) | 룰 엔진(R01 계약 직후 사고 / R02 반복 청구 / R03 고액 청구) → 점수·등급·근거 저장. 고위험(H) 건은 결재 시 확인 사유 필수 (**결재 서버 미구현**) |
+| **Gate 2** 정확히 한 번 | 두 번 나가는 돈 (중복 지급) | 멱등키 UNIQUE + 사고당 지급 1건 UNIQUE + 상태 조건부 UPDATE + 일일 대사 (**미구현, 다음 핵심 작업**) |
+
+업무 흐름: 사고 접수 → 손해사정사 배정 → 심사 → 결재 → 지급 → 대사. 상세 설계는 `docs/설계.md`.
+
+스택: **넥사크로 N v24** · **eGovFrame 4.2 (Spring MVC 5.3, XML 설정)** · MyBatis 3.5 (EgovAbstractMapper, statement ID 문자열) · **Oracle 21c XE** · **Tomcat 9** · Java 17 · JUnit 5 + H2(Oracle 모드)
+
+핵심 차별점: 넥사크로 X-API(상용) 없이 **Dataset XML 통신을 직접 구현** (`cg.cmmn.nexacro`).
+
+---
+
+## 2. 환경 (이 PC 기준, Windows 11)
+
+| 항목 | 위치 / 명령 |
+|---|---|
+| 프로젝트 (유일한 작업 폴더) | `C:\Users\user\projects\claimgate` |
+| GitHub | `https://github.com/jun12010615/claimgate` (public, main) |
+| JDK | `C:\Program Files\Zulu\zulu-17` (시스템 기본은 21 → 빌드 시 17 지정) |
+| Maven | 시스템 설치 없음 → IntelliJ 번들 사용 |
+| Oracle XE | 서비스 `OracleServiceXE` 자동 시작, `localhost:1521/XEPDB1`, 계정 `CLAIMGATE` |
+| sqlplus | `C:\app\user\product\21c\dbhomeXE\bin\sqlplus.exe` (`NLS_LANG=AMERICAN_AMERICA.AL32UTF8` 설정 후 사용) |
+| Tomcat 9 | `C:\JSP\apache-tomcat-9.0.125` (`bin\setenv.bat`에 JAVA_HOME·CG_DB_PASSWORD, **ASCII만**) |
+| Tomcat 10 | `C:\JSP\apache-tomcat-10.1.53` — **사용 불가** (jakarta 네임스페이스) |
+| 넥사크로 Studio | Nexacro N SDK 24.0.0, 프로젝트 `client\ClaimGate.xprj` |
+| 넥사크로 공식 템플릿 (형식 참고용) | `C:\Users\user\Documents\TOBESOFT\nexacro N\templates\projectTemplate\application\basic\DesktopMDI` |
+
+### 자주 쓰는 명령 (Git Bash)
+
+```bash
+# 빌드·테스트
+cd /c/Users/user/projects/claimgate/server
+export JAVA_HOME="/c/Program Files/Zulu/zulu-17"
+MVN="/c/Program Files/JetBrains/IntelliJ IDEA 2023.3.2/plugins/maven/lib/maven3/bin/mvn"
+"$MVN" -B test
+"$MVN" -B -q package -DskipTests && cp target/cg.war /c/JSP/apache-tomcat-9.0.125/webapps/   # 재배포 (자동 리로드)
+
+# Tomcat 실행 (도구에서 띄울 때: PowerShell, 백그라운드)
+#   $env:CATALINA_HOME="C:\JSP\apache-tomcat-9.0.125"; $env:CATALINA_BASE=$env:CATALINA_HOME; & "C:\JSP\apache-tomcat-9.0.125\bin\catalina.bat" run
+# 사용자가 직접: bin\startup.bat / shutdown.bat
+
+# 실서버 수동 호출 (넥사크로와 같은 XML)
+X='<?xml version="1.0" encoding="UTF-8"?><Root xmlns="http://www.nexacroplatform.com/platform/dataset"><Parameters>'
+curl -s -c /tmp/c -H "Content-Type: text/xml" --data-binary "${X}<Parameter id=\"USER_NO\">M0001</Parameter><Parameter id=\"PASSWORD\">1234</Parameter></Parameters></Root>" http://localhost:8080/cg/login/login.do
+
+# DB 재구성 (DROP USER CLAIMGATE CASCADE 후)
+#   sqlplus system/<pw>@localhost:1521/XEPDB1 @db/00_create_user.sql <pw>
+#   sqlplus claimgate/<pw>@localhost:1521/XEPDB1  →  set define off  →  @db/01_ddl.sql  →  @db/02_seed.sql
+```
+
+샘플 계정 (비밀번호 `1234`): `R0001` 접수담당 · `A0001`/`A0002`(T1) `A0003`(T2) 손해사정사 · `M0001`/`M0002`(T1) 심사팀장 · `Z0001` 관리자
+
+---
+
+## 3. 구조
+
+```
+claimgate/
+├ CLAUDE.md / CLAUDE.local.md(비공개)
+├ README.md, docs/설계.md            업무 흐름, 상태 전이도, ERD, Gate 1·2 설계
+├ db/  00_create_user.sql  01_ddl.sql  02_seed.sql   (Oracle과 H2 테스트가 같은 파일 사용)
+├ server/  (Maven war → cg.war, context /cg)
+│  └ src/main/java/cg/
+│     ├ cmmn/nexacro/     NxXmlReader/Writer, NxRequest/NxResponse, NxDataset, NxErrorCode  ← X-API 대체
+│     ├ cmmn/exception/   BizException (RuntimeException, ErrorCode -111)
+│     ├ cmmn/session/     SessionUser(record), SessionUtil (로그인 시 세션 재발급)
+│     ├ cmmn/interceptor/ AuthInterceptor (세션 -9009 + URL 화면ID로 메뉴 권한 확인)
+│     ├ cmmn/login/       로그인(BCrypt, 5회 잠금, 실패 메시지 통일), 메뉴
+│     ├ cmmn/com/         /com/com/selectComCode.do, /com/com/selectList.do (SQL_ID 화이트리스트: PopMapper만)
+│     ├ ins/cmmn/         SagoSangtae(상태 전이 표), InsComDAO(상태 이력·계약·코드), uisim/ (Gate 1 룰 엔진)
+│     └ ins/sg/sg01/      sg01_001_t 사고 접수·배정 (Controller / Service / ServiceImpl / DAO)
+│  └ src/main/resources/  spring/context-*.xml, mybatis/, mapper/{cmmn,ins}/*.xml, log4j2.xml, globals.properties
+│  └ src/test/            NxTestSupport(실제 설정 + H2, 테스트마다 DB 재생성) + 시나리오 테스트
+└ client/  (넥사크로 Studio 프로젝트)
+   ├ _extlib_/cgLib.json + cgLib/{Util,Transaction,Combo,Popup}.js   ← TypeDefinition Module로 등록 (include 불필요)
+   ├ frame/  frameLogin / frameTop / frameLeft / frameHome
+   ├ ins/sg/sg01/sg01_001_t.xfdl     사고 접수·배정
+   └ pop/sajeongsa_p.xfdl            손해사정사 검색 팝업
+```
+
+서비스 prefix: `frame::` `ins::`(하위폴더 포함) `pop::` `svcurl::`(=`http://localhost:8080/cg/`). 메뉴의 FORM_URL은 `ins::sg/sg01/sg01_001_t.xfdl` 형식.
+
+---
+
+## 4. 규칙 (반드시 지킬 것)
+
+### 명명
+- 업무코드: `CM` 공통 · `GY` 계약 · `SG` 사고 · `SS` 심사 · `JG` 지급
+- 테이블 `업무코드_이름_유형`(`_M` 마스터, `_C` 코드, `_H` 이력), 컬럼은 **한글 로마자 대문자 스네이크** + `_CD/_NM/_NO/_DT(CHAR 8)/_YN/_AMT`
+- 화면 ID `xx00_000_t` / 팝업 `이름_p` → URL `/{화면ID}/{메서드}.do`, 클래스 `{화면ID}Controller/Service/ServiceImpl/DAO`, 매퍼 namespace `{화면ID}Mapper`, 패키지 `cg.ins.{업무}.{메뉴그룹}.web|service|service.impl`
+- 서비스 ID 대문자 스네이크(`SELECT_MAIN`), 데이터셋 `dsSch`(1행)/`dsMain`/`dsXxxCbo`, 컴포넌트 접두사+바인딩 컬럼명(`edtSAGO_NO`, `cboSANGTAE_CD`), 이벤트 `{div}_{comp}_{event}`
+
+### 넥사크로 스크립트
+- 헤더 주석(화면명/화면설명=메뉴경로/작성자/작성일) + **6개 섹션 고정 순서** (FORM 변수 → FORM EVENT → TRANSACTION → CALLBACK → 사용자 FUNCTION → COMPONENT EVENT)
+- 함수 주석 `/* 함수설명 : ... * Parameter : ... */`, `[필수]` 표기
+- ES5(`var`, `function`), 탭 들여쓰기, **콤마 선행**, `=`/`:` 세로 정렬, 한글 메시지 리터럴
+- 흐름: 버튼 → `gfnUpdateToDatasetAll` → `fnPreXxx`(검증) → `fnXxx` → `fnCallback`(첫 줄 `if (nErrorCode < 0) return;`) → 저장 성공 시 알림 + 재조회
+- **이어지는 조회는 콜백에서 호출** (동기 호출 순서로 값이 덮어써지는 버그 방지)
+- 속성은 `set_xxx()`, 그리드 이벤트는 `e.row < 0` 체크, 팝업 반환 전 `rowposition` 체크
+- Div 안 Combo의 innerdataset은 **`@dsXxx`** (부모 폼 Dataset 참조). 그리드 combodataset은 이름만
+- 콜백 호출 규칙: `this.lookupFunc(cb).call(svcId, code, msg)` (넥사크로 래퍼: 첫 인자도 파라미터)
+- 사용자 식별값(사번 등)은 서버로 보내지 않음. `PGM_ID`는 gfnTransaction이 현재 메뉴에서 자동 추가
+
+### 서버
+- Controller: `NxRequest.receivePlatformData → getVariable()/getDS() → Service → NxResponse.setDataSet(list,"dsResult") → sendPlatformData`, catch에서 `sendException`. 저장·변경은 `method = POST`
+- 데이터 변경 서비스 메서드는 **`save*/insert*/update*/delete*`** (이름 규칙 AOP 트랜잭션 + rollback-for). 조회는 read-only
+- 저장 처리 순서: **권한 → 현재 상태·버전 확인(DB 기준, OrgRow 불신) → 입력 검증 → 조건부 UPDATE → 반영 건수 != 1 이면 예외 → 상태 이력**
+- 사용자 식별·감사 컬럼은 **`#{session.USER_NO}`만** (`NxRequest`가 모든 Map에 session을 주입, 클라이언트 값 덮어씀)
+- 상태 변경은 `SagoSangtae.checkTransit()` + `WHERE SANGTAE_CD=기대상태 AND VERSION_NO=조회버전`
+- BizException 메시지: 사용자용 문장, `[사고번호] ...` 형식, 권한 없음/대상 없음 구분하지 않음
+- 그 외 예외는 `-1` + 오류번호(원문은 서버 로그만). 개인정보는 INFO 로그 금지, 조회 시 연락처 마스킹
+- Oracle VARCHAR2는 바이트 기준 → 문자열 길이 검증은 UTF-8 바이트로
+
+### SQL / DB
+- 매퍼: `parameterType/resultType="HashMap"`, 콤보는 `COM_CD/CD_NM`, 콤마 선행·키워드 오른쪽 정렬, `<if test='X != null and X != ""'>`, 부등호는 `CDATA`, ORDER BY 명시
+- `db/*.sql`은 **Oracle과 H2(Oracle 모드) 모두에서 실행**돼야 함 → PL/SQL 금지(별도 파일), 표준적인 문법만
+- **`;` 뒤 같은 줄에 주석 금지** (sqlplus가 주석까지 SQL로 보내 ORA-02158 발생)
+- 새 SQL은 H2 테스트 통과 후 **실제 Oracle에서도 한 번 실행**해서 확인
+
+### 테스트
+- 통합 테스트는 `NxTestSupport` 상속: 실제 `context-*.xml` + `dispatcher-servlet.xml` + H2, **테스트마다 DB 재생성**, 테스트 메서드에 `@Transactional` 금지 (서비스 롤백을 실제로 검증하기 위함)
+- 넥사크로와 같은 XML을 `nxParams()/nxDataset()`으로 만들어 MockMvc로 호출. 로그인은 세션을 재발급하므로 `login()`이 돌려주는 세션을 사용
+- 현재 **68개 전부 통과**
+
+### Git
+- 커밋 메시지 한글, 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- 커밋 전 비밀번호·회사 자료 포함 여부 확인. Studio 생성물(`$Geninfo$`, `_resource_/$temporary$/`, `_resource_/_theme_/`)은 ignore
+
+---
+
+## 5. 진행 상황
+
+### ✅ 완료
+| 영역 | 내용 | 검증 |
+|---|---|---|
+| 넥사크로 XML 코덱 | 파싱/생성, XXE 차단, 숫자 검증, 행 상태·OrgRow, 제어문자 제거 | 단위 테스트 8 |
+| 공통 | 예외→ErrorCode 매핑(오류번호), 세션, AuthInterceptor(세션 + 화면 권한) | 통합 테스트 |
+| 로그인 | BCrypt, 세션 재발급, 실패 메시지 통일, 5회 잠금(실패횟수 롤백 안 되게 결과값 반환), 권한별 메뉴 | 통합 6 + Tomcat 실호출 |
+| sg01_001_t 서버 | 조회(기간 1년 제한, 마스킹, 등급 필터), 접수/수정/배정·재배정/접수취소(99) 한 트랜잭션, 낙관적 락, 상태 이력, 계약 검증 | 통합 11 |
+| Gate 1 룰 엔진 | R01~R03, 임계값 테이블 조정, 100점 상한, 근거 문장, 접수·수정 시 재평가 | 단위 27 + 통합 8 + Oracle 확인 |
+| 공통 조회 | 공통코드 일괄, SQL_ID 화이트리스트(PopMapper만, SELECT만), 사정사 검색(팀장=자기 팀, 업무량순) | 통합 8 + Tomcat 실호출 |
+| 인프라 | Oracle XE + CLAIMGATE 스키마/시드 적재, Tomcat 9 배포, GitHub 공개 | |
+| 넥사크로 공통 | cgLib 모듈(Util/Transaction/Combo/Popup), 공통 콜백(-9009/-111/-1) | |
+| 넥사크로 프레임 | 로그인 · 상단 · 좌측 메뉴 트리 · 홈(Gate 소개) | **Studio에서 로그인·메뉴·로그아웃 확인 완료** |
+| sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | XML·JS 문법 검사만 통과 → **Studio 실행 확인 필요** |
+
+### ⏳ 다음 할 일 (우선순위 순)
+
+1. **sg01_001_t / sajeongsa_p Studio 확인 및 수정** — 사용자가 실행해 보고 에러·화면 깨짐 알려주면 수정. 확인 시나리오:
+   - R0001: 조회 → 신규 접수(증권 `P-AU-2026-000999`, 유형 자동차) 저장 → 등급 표시 / 고위험 건(`P-FI-2026-000207`, 계약 직후 + 한도 90%) 접수 → 빨간 표시·근거 툴팁 / 접수취소
+   - M0001: 미배정 조회 → 담당 사정사 Enter(`이`) → 1건 자동 선택 / 검색 버튼 → 팝업 선택 → 저장 → 상태 "배정"
+   - A0001: 이 메뉴가 안 보여야 함
+2. **Gate 2 지급 엔진 (서버 우선, 토스 어필 핵심)** — `docs/설계.md` 3장
+   - `ss01_002_t` 결재: 40 → 50(지급) / 80(부지급) / 30(반려). 결재자 ≠ 심사자(DB CHECK도 있음), **고위험(H)이면 `UISIM_HWAGIN_SAYU` 필수**
+   - 승인(지급) 시 `JG_JIGEUP_M` 생성: 금액은 **DB의 심사 결과(JIGEUP_YEJEONG_AMT)에서** 계산, `IDEM_KEY` UNIQUE, `SAGO_NO` UNIQUE
+   - 같은 IDEM_KEY 재요청 → 기존 결과 그대로 반환(멱등). DuplicateKeyException → 사용자 메시지 변환
+   - **동시성 테스트**: 스레드 N개가 같은 사고를 동시에 승인 → 지급 1건, 나머지는 충돌 메시지 (ExecutorService + CountDownLatch, H2 → 가능하면 Oracle로도)
+3. **ss01_001_t 심사 등록 (서버+화면)** — 손해사정사가 자기 배정 건만: 20→30 심사 시작, 손해액·자기부담금 입력(지급예정액은 서버 계산), 30→40 결재요청
+4. **jg01_001_t 지급 현황·대사 + 일일 대사 배치** — 모의 은행 결과(`JG_EUNHAENG_RSLT_M`) 적재 → 지급지시와 비교 → `JG_DAESA_H`(일치/금액불일치/은행결과누락/지급지시누락). Spring `@Scheduled` 또는 eGov 배치
+5. **제출용 정리 (12/17까지)** — README 완성(아키텍처 그림, ERD 이미지, 화면 캡처, 설계 이유), docs 갱신
+6. 제출 후: 개인정보 접속기록(`CM_JEOPSOK_LOG_H`, 인터셉터 afterCompletion), 엑셀 다운로드, REST 어댑터(같은 Service 재사용), Linux Apache+Tomcat 배포, HTML5 Generate 후 같은 Tomcat(`/cg/ui/`) 배포, **시연 영상(넥사크로 평가판 만료 전)**
+
+---
+
+## 6. 알게 된 함정 (다시 겪지 않도록)
+
+| 증상 | 원인 / 해결 |
+|---|---|
+| Spring MVC 시작 실패 `JsonbException: yasson not found` | eGov `psl.dataaccess`가 `javax:javaee-api`를 compile로 끌고 옴 → pom에서 exclusion (WAR에 Servlet API 중복도 방지) |
+| SLF4J 바인딩 경고 | eGov가 slf4j-api 2.0 알파를 가져옴 → 1.7.36 고정 (로깅은 eGov 표준 log4j2) |
+| `@Resource` 무시 (JDK 17) | `javax.annotation-api` 의존성 필요 |
+| MyBatis 시작 오류 (alias) | `HashMap` alias는 내장 → 재정의 금지 |
+| sqlplus `ORA-02158` | `;` 뒤 같은 줄 주석 |
+| eGov 저장소 curl 400 | curl 차단. Maven으로는 정상 |
+| Tomcat 10에서 안 뜸 | javax→jakarta. Spring 5/eGov 4.x는 Tomcat 9 |
+| 도구에서 catalina.bat 실행 시 `CATALINA_HOME not defined` | Git Bash→cmd 경유 문제. PowerShell에서 CATALINA_HOME 설정 후 전체 경로로 실행 |
+| setenv.bat 한글 주석 오류 | cmd가 UTF-8 한글을 명령으로 해석 → ASCII만 |
+| MockMvc 로그인 후 세션 사용 불가 | 로그인 시 세션을 새로 발급 → 결과의 새 세션 사용 |
+| 롤백 테스트가 항상 통과/실패 | 테스트에 @Transactional이면 서비스 트랜잭션이 합류 → DB 재생성 방식 사용 |
+| 넥사크로 공통함수 못 찾음 | include 대신 `_extlib_` 모듈 등록 (TypeDefinition `<Module url="extlib::cgLib.json"/>`) |
+| 브라우저(HTML5) 실행 시 통신 실패 | 다른 출처 → CORS/쿠키. 개발은 넥사크로 런타임, HTML5는 같은 Tomcat에 배포 |

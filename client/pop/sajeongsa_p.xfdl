@@ -1,0 +1,210 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="sajeongsa_p" width="560" height="400" titletext="손해사정사 검색" background="#ffffff" onload="form_onload">
+    <Layouts>
+      <Layout width="560" height="400" screenid="Desktop_screen">
+        <Div id="divSearch" taborder="0" left="12" top="12" right="12" height="48" background="#f6f8fb" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staSEARCH" taborder="0" text="사번·이름" left="12" top="10" width="70" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Edit id="edtSEARCH" taborder="1" left="82" top="10" width="200" height="28" displaynulltext="앞부분 입력 후 Enter" onkeyup="divSearch_edtSEARCH_onkeyup"/>
+              <Button id="btnSearch" taborder="2" text="조회" right="12" top="9" width="70" height="30" onclick="divSearch_btnSearch_onclick"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staGrdCount" taborder="1" text="총 0건" left="14" top="68" width="200" height="24" font="bold 12px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Static id="staGuide" taborder="2" text="진행 건수가 적은 순 · 더블클릭으로 선택" right="14" top="68" width="300" height="24" textAlign="right" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Grid id="grdList" taborder="3" left="12" top="96" right="12" bottom="56" binddataset="dsList" autofittype="col" selecttype="row" oncelldblclick="grdList_oncelldblclick">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="100"/>
+                <Column size="110"/>
+                <Column size="160"/>
+                <Column size="90"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="사번"/>
+                <Cell col="1" text="이름"/>
+                <Cell col="2" text="소속팀"/>
+                <Cell col="3" text="진행 건수"/>
+              </Band>
+              <Band id="body">
+                <Cell text="bind:USER_NO" textAlign="center"/>
+                <Cell col="1" text="bind:USER_NM" textAlign="center"/>
+                <Cell col="2" text="bind:TEAM_NM"/>
+                <Cell col="3" text="bind:JINHAENG_CNT" textAlign="right"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Button id="btnChoice" taborder="4" text="선택" right="96" bottom="12" width="76" height="32" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 13px/normal &quot;Malgun Gothic&quot;" onclick="btnChoice_onclick"/>
+        <Button id="btnClose" taborder="5" text="닫기" right="12" bottom="12" width="76" height="32" onclick="btnClose_onclick"/>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsSch">
+        <ColumnInfo>
+          <Column id="SEARCH" type="STRING" size="20"/>
+        </ColumnInfo>
+        <Rows>
+          <Row/>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsList" useclientlayout="true">
+        <ColumnInfo>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="USER_NM" type="STRING" size="50"/>
+          <Column id="TEAM_CD" type="STRING" size="10"/>
+          <Column id="TEAM_NM" type="STRING" size="100"/>
+          <Column id="JINHAENG_CNT" type="BIGDECIMAL" size="5"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsRtn">
+        <ColumnInfo>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="USER_NM" type="STRING" size="50"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="divSearch.form.edtSEARCH" propid="value" datasetid="dsSch" columnid="SEARCH"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : sajeongsa_p
+ * 화면설명    : 손해사정사 검색 (팝업)
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ *
+ * 호출 규칙
+ *   paramSEARCH    : 검색어 (사번·이름 앞부분)
+ *   paramCALL_TYPE : "BTN" 버튼 호출 / "" Enter 호출 → 결과가 정확히 1건이면 바로 선택하고 닫힘
+ * 조회 범위는 서버(PopMapper.selectSajeongsa)가 세션으로 제한: 팀장은 자기 팀, 관리자는 전체
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.fv_callType = "";
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+	this.fnSetFormParam();
+	this.fnSelect();
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 조회 (공통 조회 + SQL_ID 화이트리스트)
+ * Parameter :
+ */
+this.fnSelect = function() {
+	var strArg  = " SQL_ID=" + nexacro.wrapQuote("PopMapper.selectSajeongsa");
+	    strArg += " SEARCH=" + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "SEARCH"), ""));
+
+	this.gfnSelectList("SELECT_LIST", "/com/com/selectList.do", "dsList", strArg, "fnCallback");
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	this.gfn_getDatasetCount(this.dsList, this.staGrdCount);   // 0건이어도 건수 갱신
+	if (nErrorCode < 0) { return; }
+
+	switch (strSvcID) {
+		case "SELECT_LIST":
+			var nCnt = this.dsList.getRowCount();
+			if (nCnt == 0) {
+				this.gfnAlertMsg("조회된 내역이 없습니다.");
+				this.divSearch.form.edtSEARCH.setFocus();
+			} else if (nCnt == 1 && this.fv_callType == "") {
+				this.fnChoice();   // Enter 호출 + 1건 → 자동 선택
+			} else {
+				this.grdList.setFocus();
+			}
+			this.fv_callType = "BTN";   // 첫 조회 이후에는 자동 선택하지 않음
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : 전달 파라미터 처리
+ * Parameter :
+ */
+this.fnSetFormParam = function() {
+	var objOwner = this.getOwnerFrame();
+	this.fv_callType = this.gfnNvl(objOwner.paramCALL_TYPE, "");
+	this.dsSch.setColumn(0, "SEARCH", this.gfnNvl(objOwner.paramSEARCH, ""));
+};
+
+/* 함수설명 : 선택한 행을 Dataset XML로 반환하고 닫기
+ * Parameter :
+ */
+this.fnChoice = function() {
+	var nRow = this.dsList.rowposition;
+	if (nRow < 0) {
+		this.gfnAlertMsg("선택된 행이 없습니다.");
+		return;
+	}
+	this.dsRtn.clearData();
+	var nNew = this.dsRtn.addRow();
+	this.dsRtn.setColumn(nNew, "USER_NO", this.dsList.getColumn(nRow, "USER_NO"));
+	this.dsRtn.setColumn(nNew, "USER_NM", this.dsList.getColumn(nRow, "USER_NM"));
+	this.close(this.dsRtn.saveXML());
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+this.divSearch_btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	this.fnSelect();
+};
+
+this.divSearch_edtSEARCH_onkeyup = function(obj:nexacro.Edit,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divSearch.form.btnSearch.click();
+};
+
+/* 함수설명 : 더블클릭 선택 (헤더 더블클릭은 무시)
+ * Parameter :
+ */
+this.grdList_oncelldblclick = function(obj:nexacro.Grid,e:nexacro.GridClickEventInfo)
+{
+	if (e.row < 0) return;
+	this.fnChoice();
+};
+
+this.btnChoice_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.fnChoice();
+};
+
+this.btnClose_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.close();
+};
+]]></Script>
+  </Form>
+</FDL>

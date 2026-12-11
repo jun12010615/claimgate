@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 공통 (공통코드) -->
+<mapper namespace="ComMapper">
+
+	<!-- 공통코드 일괄 조회 (화면은 GROUP_CD로 나눠 각 콤보에 담음) -->
+	<select id="selectComCode" parameterType="HashMap" resultType="HashMap">
+		SELECT GROUP_CD
+		     , COM_CD
+		     , CD_NM
+		  FROM CM_CODE_C
+		 WHERE SAYONG_YN = 'Y'
+		   AND GROUP_CD IN
+		<foreach collection="GROUP_LIST" item="g" open="(" separator="," close=")">
+		       #{g}
+		</foreach>
+		 ORDER BY GROUP_CD
+		        , SORT_SEQ
+		        , COM_CD
+	</select>
+
+</mapper>

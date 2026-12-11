@@ -1,0 +1,607 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="sg01_001_t" width="1146" height="664" titletext="사고 접수·배정" background="#ffffff" onload="form_onload">
+    <Layouts>
+      <Layout width="1146" height="664" screenid="Desktop_screen">
+        <Div id="divSearch" taborder="0" left="16" top="12" right="16" height="84" background="#f6f8fb" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none" onkeyup="divSearch_onkeyup">
+          <Layouts>
+            <Layout>
+              <Static id="staJEOPSU_DT" taborder="0" text="접수일자" left="16" top="10" width="64" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Calendar id="calJEOPSU_DT_FROM" taborder="1" left="80" top="10" width="120" height="28" dateformat="yyyy-MM-dd"/>
+              <Static id="staTilde" taborder="2" text="~" left="204" top="10" width="14" height="28" textAlign="center"/>
+              <Calendar id="calJEOPSU_DT_TO" taborder="3" left="220" top="10" width="120" height="28" dateformat="yyyy-MM-dd"/>
+              <Static id="staSANGTAE_CD" taborder="4" text="상태" left="368" top="10" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Combo id="cboSANGTAE_CD" taborder="5" left="408" top="10" width="120" height="28" innerdataset="@dsSangtaeSch" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staSAGO_YUHYEONG_CD" taborder="6" text="사고유형" left="552" top="10" width="64" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Combo id="cboSAGO_YUHYEONG_CD" taborder="7" left="616" top="10" width="120" height="28" innerdataset="@dsYuhyeongSch" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staUISIM_DEUNGGEUP_CD" taborder="8" text="의심등급" left="760" top="10" width="64" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#b3261e"/>
+              <Combo id="cboUISIM_DEUNGGEUP_CD" taborder="9" left="824" top="10" width="110" height="28" innerdataset="@dsDeunggeupSch" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staPIBOHEOMJA_NM" taborder="10" text="피보험자" left="16" top="46" width="64" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Edit id="edtPIBOHEOMJA_NM" taborder="11" left="80" top="46" width="160" height="28" displaynulltext="이름 앞부분"/>
+              <CheckBox id="chkMI_BAEJEONG_YN" taborder="12" text="미배정만" left="368" top="46" width="100" height="28" truevalue="Y" falsevalue="N"/>
+              <Button id="btnSearch" taborder="13" text="조회" right="16" top="28" width="80" height="32" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 14px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnSearch_onclick"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staGrdMainCount" taborder="1" text="총 0건" left="18" top="106" width="200" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Static id="staLegend" taborder="2" text="의심등급에 마우스를 올리면 근거가 보입니다" left="220" top="106" width="360" height="28" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Button id="btnAdd" taborder="3" text="신규 접수" right="208" top="104" width="90" height="30" onclick="btnAdd_onclick"/>
+        <Button id="btnDelete" taborder="4" text="접수취소" right="112" top="104" width="90" height="30" onclick="btnDelete_onclick"/>
+        <Button id="btnSave" taborder="5" text="저장" right="16" top="104" width="90" height="30" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 13px/normal &quot;Malgun Gothic&quot;" onclick="btnSave_onclick"/>
+        <Grid id="grdMain" taborder="6" left="16" top="140" right="16" height="272" binddataset="dsMain" autofittype="none" selecttype="row" oncellclick="grdMain_oncellclick">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="44"/>
+                <Column size="132"/>
+                <Column size="64"/>
+                <Column size="48"/>
+                <Column size="84"/>
+                <Column size="76"/>
+                <Column size="92"/>
+                <Column size="92"/>
+                <Column size="110"/>
+                <Column size="84"/>
+                <Column size="80"/>
+                <Column size="150"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="구분"/>
+                <Cell col="1" text="사고번호"/>
+                <Cell col="2" text="의심"/>
+                <Cell col="3" text="점수"/>
+                <Cell col="4" text="피보험자"/>
+                <Cell col="5" text="사고유형"/>
+                <Cell col="6" text="사고일자"/>
+                <Cell col="7" text="접수일자"/>
+                <Cell col="8" text="청구금액"/>
+                <Cell col="9" text="상태"/>
+                <Cell col="10" text="담당 사정사"/>
+                <Cell col="11" text="증권번호"/>
+              </Band>
+              <Band id="body">
+                <Cell text="expr:dataset.getRowType(currow) == 2 ? '신규' : (dataset.getRowType(currow) == 4 ? '수정' : '')" textAlign="center" color="#1b6b3a"/>
+                <Cell col="1" text="bind:SAGO_NO"/>
+                <Cell col="2" text="expr:UISIM_DEUNGGEUP_CD == 'H' ? '고위험' : (UISIM_DEUNGGEUP_CD == 'M' ? '주의' : (dataset.getRowType(currow) == 2 ? '' : '정상'))" textAlign="center" background="expr:UISIM_DEUNGGEUP_CD == 'H' ? '#fde2e0' : (UISIM_DEUNGGEUP_CD == 'M' ? '#fff1cc' : '')" color="expr:UISIM_DEUNGGEUP_CD == 'H' ? '#b3261e' : (UISIM_DEUNGGEUP_CD == 'M' ? '#8a5a00' : '#5b6b82')" font="bold 12px/normal &quot;Malgun Gothic&quot;" tooltiptext="bind:UISIM_GEUNGEO"/>
+                <Cell col="3" text="bind:UISIM_JEOMSU" textAlign="right"/>
+                <Cell col="4" text="bind:PIBOHEOMJA_NM"/>
+                <Cell col="5" text="bind:SAGO_YUHYEONG_CD" displaytype="combotext" combodataset="dsYuhyeongCbo" combocodecol="COM_CD" combodatacol="CD_NM"/>
+                <Cell col="6" text="bind:SAGO_DT" displaytype="mask" maskedittype="string" maskeditformat="@@@@-@@-@@" textAlign="center"/>
+                <Cell col="7" text="bind:JEOPSU_DT" displaytype="mask" maskedittype="string" maskeditformat="@@@@-@@-@@" textAlign="center"/>
+                <Cell col="8" text="bind:CHEONGGU_AMT" displaytype="number" textAlign="right"/>
+                <Cell col="9" text="bind:SANGTAE_CD" displaytype="combotext" combodataset="dsSangtaeCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+                <Cell col="10" text="bind:DAMDANG_NM" textAlign="center"/>
+                <Cell col="11" text="bind:JEUNGGWON_NO"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Div id="divDetail" taborder="7" left="16" top="424" right="16" bottom="12" background="#ffffff" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staDetailTitle" taborder="0" text="접수 상세" left="16" top="8" width="200" height="24" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staUISIM" taborder="1" text="" left="220" top="6" right="16" height="28" padding="0px 10px" borderRadius="4px" font="normal 12px/normal &quot;Malgun Gothic&quot;"/>
+              <Static id="staSAGO_NO" taborder="2" text="사고번호" left="16" top="44" width="72" height="28"/>
+              <Edit id="edtSAGO_NO" taborder="3" left="88" top="44" width="160" height="28" readonly="true" displaynulltext="저장 시 자동 채번"/>
+              <Static id="staJEUNGGWON_NO" taborder="4" text="증권번호 *" left="272" top="44" width="72" height="28"/>
+              <Edit id="edtJEUNGGWON_NO" taborder="5" left="344" top="44" width="170" height="28" maxlength="20"/>
+              <Static id="staPIBOHEOMJA_NM2" taborder="6" text="피보험자 *" left="538" top="44" width="72" height="28"/>
+              <Edit id="edtPIBOHEOMJA_NM" taborder="7" left="610" top="44" width="140" height="28" maxlength="16"/>
+              <Static id="staPIBOHEOMJA_TEL" taborder="8" text="연락처" left="774" top="44" width="56" height="28"/>
+              <Edit id="edtPIBOHEOMJA_TEL" taborder="9" left="830" top="44" width="150" height="28" maxlength="13" displaynulltext="010-0000-0000"/>
+              <Edit id="edtPIBOHEOMJA_TEL_MASK" taborder="10" left="830" top="44" width="150" height="28" readonly="true"/>
+              <Static id="staSAGO_DT" taborder="11" text="사고일자 *" left="16" top="80" width="72" height="28"/>
+              <Calendar id="calSAGO_DT" taborder="12" left="88" top="80" width="160" height="28" dateformat="yyyy-MM-dd"/>
+              <Static id="staSAGO_YUHYEONG_CD2" taborder="13" text="사고유형 *" left="272" top="80" width="72" height="28"/>
+              <Combo id="cboSAGO_YUHYEONG_CD" taborder="14" left="344" top="80" width="170" height="28" innerdataset="@dsYuhyeongCbo" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staCHEONGGU_AMT" taborder="15" text="청구금액 *" left="538" top="80" width="72" height="28"/>
+              <MaskEdit id="mskCHEONGGU_AMT" taborder="16" left="610" top="80" width="140" height="28" type="number" format="#,##0" textAlign="right"/>
+              <Static id="staSANGTAE_CD2" taborder="17" text="상태" left="774" top="80" width="56" height="28"/>
+              <Combo id="cboSANGTAE_CD" taborder="18" left="830" top="80" width="150" height="28" innerdataset="@dsSangtaeCbo" codecolumn="COM_CD" datacolumn="CD_NM" readonly="true"/>
+              <Static id="staDAMDANG_NO" taborder="19" text="담당 사정사" left="16" top="116" width="72" height="28"/>
+              <Edit id="edtDAMDANG_NO" taborder="20" left="88" top="116" width="124" height="28" displaynulltext="사번·이름 + Enter" onkeyup="divDetail_edtDAMDANG_NO_onkeyup" oninput="divDetail_edtDAMDANG_NO_oninput"/>
+              <Button id="btnDAMDANG_NO" taborder="21" text="검색" left="214" top="116" width="34" height="28" onclick="divDetail_btnDAMDANG_NO_onclick"/>
+              <Edit id="edtDAMDANG_NM" taborder="22" left="272" top="116" width="242" height="28" readonly="true"/>
+              <Static id="staSAGO_NAEYONG" taborder="23" text="사고내용" left="16" top="152" width="72" height="28"/>
+              <TextArea id="txaSAGO_NAEYONG" taborder="24" left="88" top="152" right="16" bottom="12" maxlength="333"/>
+            </Layout>
+          </Layouts>
+        </Div>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsSch">
+        <ColumnInfo>
+          <Column id="JEOPSU_DT_FROM" type="STRING" size="8"/>
+          <Column id="JEOPSU_DT_TO" type="STRING" size="8"/>
+          <Column id="SANGTAE_CD" type="STRING" size="2"/>
+          <Column id="SAGO_YUHYEONG_CD" type="STRING" size="2"/>
+          <Column id="UISIM_DEUNGGEUP_CD" type="STRING" size="1"/>
+          <Column id="PIBOHEOMJA_NM" type="STRING" size="50"/>
+          <Column id="MI_BAEJEONG_YN" type="STRING" size="1"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="MI_BAEJEONG_YN">N</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsMain" useclientlayout="true" onrowposchanged="dsMain_onrowposchanged" cancolumnchange="dsMain_cancolumnchange">
+        <ColumnInfo>
+          <Column id="SAGO_NO" type="STRING" size="15"/>
+          <Column id="JEUNGGWON_NO" type="STRING" size="20"/>
+          <Column id="PIBOHEOMJA_NM" type="STRING" size="50"/>
+          <Column id="PIBOHEOMJA_TEL" type="STRING" size="20"/>
+          <Column id="PIBOHEOMJA_TEL_MASK" type="STRING" size="20"/>
+          <Column id="SAGO_DT" type="STRING" size="8"/>
+          <Column id="JEOPSU_DT" type="STRING" size="8"/>
+          <Column id="SAGO_YUHYEONG_CD" type="STRING" size="2"/>
+          <Column id="SAGO_NAEYONG" type="STRING" size="1000"/>
+          <Column id="CHEONGGU_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="SANGTAE_CD" type="STRING" size="2"/>
+          <Column id="DAMDANG_NO" type="STRING" size="20"/>
+          <Column id="DAMDANG_NM" type="STRING" size="50"/>
+          <Column id="BAEJEONG_DT" type="STRING" size="14"/>
+          <Column id="UISIM_JEOMSU" type="BIGDECIMAL" size="3"/>
+          <Column id="UISIM_DEUNGGEUP_CD" type="STRING" size="1"/>
+          <Column id="UISIM_GEUNGEO" type="STRING" size="1000"/>
+          <Column id="VERSION_NO" type="BIGDECIMAL" size="10"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsSangtaeSch">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsYuhyeongSch">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsDeunggeupSch">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsSangtaeCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsYuhyeongCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="divSearch.form.calJEOPSU_DT_FROM" propid="value" datasetid="dsSch" columnid="JEOPSU_DT_FROM"/>
+      <BindItem id="item1" compid="divSearch.form.calJEOPSU_DT_TO" propid="value" datasetid="dsSch" columnid="JEOPSU_DT_TO"/>
+      <BindItem id="item2" compid="divSearch.form.cboSANGTAE_CD" propid="value" datasetid="dsSch" columnid="SANGTAE_CD"/>
+      <BindItem id="item3" compid="divSearch.form.cboSAGO_YUHYEONG_CD" propid="value" datasetid="dsSch" columnid="SAGO_YUHYEONG_CD"/>
+      <BindItem id="item4" compid="divSearch.form.cboUISIM_DEUNGGEUP_CD" propid="value" datasetid="dsSch" columnid="UISIM_DEUNGGEUP_CD"/>
+      <BindItem id="item5" compid="divSearch.form.edtPIBOHEOMJA_NM" propid="value" datasetid="dsSch" columnid="PIBOHEOMJA_NM"/>
+      <BindItem id="item6" compid="divSearch.form.chkMI_BAEJEONG_YN" propid="value" datasetid="dsSch" columnid="MI_BAEJEONG_YN"/>
+      <BindItem id="item10" compid="divDetail.form.edtSAGO_NO" propid="value" datasetid="dsMain" columnid="SAGO_NO"/>
+      <BindItem id="item11" compid="divDetail.form.edtJEUNGGWON_NO" propid="value" datasetid="dsMain" columnid="JEUNGGWON_NO"/>
+      <BindItem id="item12" compid="divDetail.form.edtPIBOHEOMJA_NM" propid="value" datasetid="dsMain" columnid="PIBOHEOMJA_NM"/>
+      <BindItem id="item13" compid="divDetail.form.edtPIBOHEOMJA_TEL" propid="value" datasetid="dsMain" columnid="PIBOHEOMJA_TEL"/>
+      <BindItem id="item14" compid="divDetail.form.edtPIBOHEOMJA_TEL_MASK" propid="value" datasetid="dsMain" columnid="PIBOHEOMJA_TEL_MASK"/>
+      <BindItem id="item15" compid="divDetail.form.calSAGO_DT" propid="value" datasetid="dsMain" columnid="SAGO_DT"/>
+      <BindItem id="item16" compid="divDetail.form.cboSAGO_YUHYEONG_CD" propid="value" datasetid="dsMain" columnid="SAGO_YUHYEONG_CD"/>
+      <BindItem id="item17" compid="divDetail.form.mskCHEONGGU_AMT" propid="value" datasetid="dsMain" columnid="CHEONGGU_AMT"/>
+      <BindItem id="item18" compid="divDetail.form.cboSANGTAE_CD" propid="value" datasetid="dsMain" columnid="SANGTAE_CD"/>
+      <BindItem id="item19" compid="divDetail.form.edtDAMDANG_NO" propid="value" datasetid="dsMain" columnid="DAMDANG_NO"/>
+      <BindItem id="item20" compid="divDetail.form.edtDAMDANG_NM" propid="value" datasetid="dsMain" columnid="DAMDANG_NM"/>
+      <BindItem id="item21" compid="divDetail.form.txaSAGO_NAEYONG" propid="value" datasetid="dsMain" columnid="SAGO_NAEYONG"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : sg01_001_t
+ * 화면설명    : 사고관리 > 사고 접수·배정
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ *
+ * 권한별 동작 (화면 제어는 편의 기능, 실제 검증은 서버 sg01_001_tServiceImpl)
+ *   접수담당(01)·관리자(09) : 신규 접수, 접수 상태 건 내용 수정, 접수취소
+ *   심사팀장(03)·관리자(09) : 손해사정사 배정·재배정 (접수/배정 상태)
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.fv_canJeopsu   = false;   // 접수·내용수정·접수취소 가능
+this.fv_canBaejeong = false;   // 배정 가능
+this.fv_dsCheckArr  = [];      // 메뉴 이동·로그아웃 전 미저장 확인 대상
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.fv_dsCheckArr = [this.dsMain];
+	this.gfnFormOnLoad(this);
+
+	var sGwonhan = this.gfnGetGwonhan();
+	this.fv_canJeopsu   = (sGwonhan == "01" || sGwonhan == "09");
+	this.fv_canBaejeong = (sGwonhan == "03" || sGwonhan == "09");
+
+	this.btnAdd.set_enable(this.fv_canJeopsu);
+	this.btnDelete.set_enable(this.fv_canJeopsu);
+	this.btnSave.set_enable(this.fv_canJeopsu || this.fv_canBaejeong);
+
+	// 기본 조회기간: 최근 30일
+	this.dsSch.setColumn(0, "JEOPSU_DT_FROM", this.gfnGetDate(-30));
+	this.dsSch.setColumn(0, "JEOPSU_DT_TO",   this.gfnGetDate());
+
+	this.fnSetDetail();
+	this.fnComboLoad();   // 콤보 로드 → 콜백에서 메인 조회 (호출 순서로 값이 덮어써지지 않도록 콜백에서 이어 감)
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 메인 조회
+ * Parameter :
+ */
+this.fnSelectMain = function() {
+	var strArg = this.gfn_convDatasetrowToParamstr(this.dsSch, 0);
+
+	this.gfnTransaction("SELECT_MAIN"
+					   ,"/sg01_001_t/selectMain.do"
+					   ,""
+					   ,"dsMain=dsResult"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : 저장 (신규 접수 / 내용 수정·배정 / 접수취소를 한 트랜잭션으로)
+ * Parameter :
+ */
+this.fnSave = function() {
+	this.gfnTransaction("SAVE_MAIN"
+					   ,"/sg01_001_t/saveMain.do"
+					   ,"dsMain=dsMain:U"
+					   ,""
+					   ,""
+					   ,"fnCallback"
+					   );
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	if (nErrorCode < 0) { return; }
+
+	switch (strSvcID) {
+		case "LOAD":
+			this.divSearch.form.cboSANGTAE_CD.set_index(0);
+			this.divSearch.form.cboSAGO_YUHYEONG_CD.set_index(0);
+			this.divSearch.form.cboUISIM_DEUNGGEUP_CD.set_index(0);
+			this.fnSelectMain();
+			break;
+
+		case "SELECT_MAIN":
+			this.gfn_getDatasetCount(this.dsMain, this.staGrdMainCount);
+			if (this.dsMain.getRowCount() == 0) {
+				this.fnSetDetail();
+			}
+			break;
+
+		case "SAVE_MAIN":
+			this.gfnAlertMsg("저장되었습니다.");
+			this.fnSelectMain();
+			break;
+	}
+};
+
+/* 함수설명 : [필수] 팝업 콜백
+ * Parameter : strId - 팝업 ID, strVal - 반환값 (Dataset XML)
+ */
+this.fnPopupCallback = function(strId, strVal) {
+	if (this.gfnIsNull(strVal)) return;
+
+	if (strId == "popSajeongsa") {
+		var dsRtn = new Dataset();
+		dsRtn.loadXML(strVal);
+
+		var nRow = this.dsMain.rowposition;
+		this.dsMain.setColumn(nRow, "DAMDANG_NO", dsRtn.getColumn(0, "USER_NO"));
+		this.dsMain.setColumn(nRow, "DAMDANG_NM", dsRtn.getColumn(0, "USER_NM"));
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : [필수] 공통 콤보 Load 함수
+ * Parameter :
+ */
+this.fnComboLoad = function() {
+	// [대상DS, 코드그룹, 옵션("T" 전체 / "S" 선택), 필터식]
+	var arrParamData = [
+		 ["dsSangtaeSch"  , "SG010", "T", ""]
+		,["dsYuhyeongSch" , "SG020", "T", ""]
+		,["dsDeunggeupSch", "SG030", "T", ""]
+		,["dsSangtaeCbo"  , "SG010", "" , ""]
+		,["dsYuhyeongCbo" , "SG020", "S", ""]
+	];
+	this.gfnComCodBasic2("LOAD", arrParamData, "fnCallback", true);
+};
+
+/* 함수설명 : 조회 전 검증
+ * Parameter :
+ */
+this.fnPreSelect = function() {
+	var sFrom = this.gfnNvl(this.dsSch.getColumn(0, "JEOPSU_DT_FROM"), "");
+	var sTo   = this.gfnNvl(this.dsSch.getColumn(0, "JEOPSU_DT_TO"), "");
+	if (sFrom == "" || sTo == "") {
+		this.gfnAlertMsg("접수일자 은(는) 필수입력항목입니다.");
+		return false;
+	}
+	if (sFrom > sTo) {
+		this.gfnAlertMsg("접수일자 시작일이 종료일보다 클 수 없습니다.");
+		return false;
+	}
+	return this.gfnConfirmGrdArr([this.dsMain]);
+};
+
+/* 함수설명 : 저장 전 검증 (편의용 1차 검증. 최종 검증은 서버)
+ * Parameter :
+ */
+this.fnPreSave = function() {
+	if (!this.gfn_isUpdate(this.dsMain)) {
+		this.gfnAlertMsg("변경된 데이터가 존재하지 않습니다.");
+		return false;
+	}
+
+	var sToday = this.gfnGetDate();
+	var arrReq = [
+		  ["JEUNGGWON_NO", "증권번호"], ["PIBOHEOMJA_NM", "피보험자"], ["SAGO_DT", "사고일자"]
+		, ["SAGO_YUHYEONG_CD", "사고유형"], ["CHEONGGU_AMT", "청구금액"]
+	];
+	for (var i = 0; i < this.dsMain.getRowCount(); i++) {
+		if (this.dsMain.getRowType(i) != Dataset.ROWTYPE_INSERT) continue;
+
+		for (var j = 0; j < arrReq.length; j++) {
+			if (this.gfnIsNull(this.dsMain.getColumn(i, arrReq[j][0]))) {
+				this.dsMain.set_rowposition(i);
+				this.gfnAlertMsg("[" + (i + 1) + "행] " + arrReq[j][1] + " 은(는) 필수입력항목입니다.");
+				return false;
+			}
+		}
+		if (this.dsMain.getColumn(i, "SAGO_DT") > sToday) {
+			this.dsMain.set_rowposition(i);
+			this.gfnAlertMsg("[" + (i + 1) + "행] 사고일자가 접수일자보다 클 수 없습니다.");
+			return false;
+		}
+	}
+	return this.gfnConfirmMsg("저장하시겠습니까?");
+};
+
+/* 함수설명 : 현재 행의 상태·권한에 따라 상세 영역 편집 가능 여부 + 의심 근거 표시
+ * Parameter :
+ */
+this.fnSetDetail = function() {
+	var objD = this.divDetail.form;
+	var nRow = this.dsMain.rowposition;
+
+	var bNew     = false;
+	var bContent = false;
+	var bAssign  = false;
+
+	if (nRow >= 0) {
+		var sSangtae = this.dsMain.getColumn(nRow, "SANGTAE_CD");
+		bNew     = (this.dsMain.getRowType(nRow) == Dataset.ROWTYPE_INSERT);
+		bContent = this.fv_canJeopsu && (bNew || sSangtae == "10");
+		bAssign  = this.fv_canBaejeong && !bNew && (sSangtae == "10" || sSangtae == "20");
+	}
+
+	objD.edtJEUNGGWON_NO.set_readonly(!bContent);
+	objD.edtPIBOHEOMJA_NM.set_readonly(!bContent);
+	objD.calSAGO_DT.set_readonly(!bContent);
+	objD.cboSAGO_YUHYEONG_CD.set_readonly(!bContent);
+	objD.mskCHEONGGU_AMT.set_readonly(!bContent);
+	objD.txaSAGO_NAEYONG.set_readonly(!bContent);
+
+	// 연락처: 신규 입력만 원문, 기존 건은 마스킹 값만 표시 (원문은 서버가 내려주지 않음)
+	objD.edtPIBOHEOMJA_TEL.set_visible(bNew);
+	objD.edtPIBOHEOMJA_TEL_MASK.set_visible(!bNew);
+
+	objD.edtDAMDANG_NO.set_readonly(!bAssign);
+	objD.btnDAMDANG_NO.set_enable(bAssign);
+
+	this.fnSetUisim(nRow, bNew);
+};
+
+/* 함수설명 : Gate 1 의심 등급·근거 표시
+ * Parameter : nRow - 행, bNew - 신규 여부
+ */
+this.fnSetUisim = function(nRow, bNew) {
+	var objSta = this.divDetail.form.staUISIM;
+	if (nRow < 0) {
+		objSta.set_text("");
+		objSta.set_background("transparent");
+		return;
+	}
+	if (bNew) {
+		objSta.set_text("Gate 1  저장하면 사기 의심 룰로 자동 평가됩니다.");
+		objSta.set_background("#f3f5f9");
+		objSta.set_color("#5b6b82");
+		return;
+	}
+
+	var sGrade = this.dsMain.getColumn(nRow, "UISIM_DEUNGGEUP_CD");
+	var nScore = this.gfnNvl(this.dsMain.getColumn(nRow, "UISIM_JEOMSU"), 0);
+	var sWhy   = this.gfnNvl(this.dsMain.getColumn(nRow, "UISIM_GEUNGEO"), "해당 룰 없음");
+	var oStyle = {
+		  H : ["고위험", "#fde2e0", "#b3261e"]
+		, M : ["주의",   "#fff1cc", "#8a5a00"]
+		, L : ["정상",   "#eef7f0", "#1b6b3a"]
+	}[this.gfnNvl(sGrade, "L")];
+
+	objSta.set_text("Gate 1  " + oStyle[0] + " (" + nScore + "점)  ·  " + sWhy);
+	objSta.set_background(oStyle[1]);
+	objSta.set_color(oStyle[2]);
+};
+
+/* 함수설명 : 손해사정사 검색 팝업 호출
+ * Parameter : callType - 호출유형 (BTN: 버튼, "": Enter → 1건이면 자동 선택)
+ */
+this.fnPopSajeongsa = function(callType) {
+	var oArg = {
+		  paramSEARCH    : (callType == "BTN") ? "" : this.gfnNvl(this.dsMain.getColumn(this.dsMain.rowposition, "DAMDANG_NO"), "")
+		, paramCALL_TYPE : this.gfnNvl(callType, "")
+	};
+	var oOption = { titletext : "손해사정사 검색", width : 560, height : 440 };
+	this.gfnOpenPopup("popSajeongsa", "pop::sajeongsa_p.xfdl", oArg, "fnPopupCallback", oOption);
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+/* 함수설명 : 조회 버튼 클릭
+ * Parameter :
+ */
+this.divSearch_btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.fnPreSelect()) {
+		this.fnSelectMain();
+	}
+};
+
+/* 함수설명 : 검색영역 Enter → 조회
+ * Parameter :
+ */
+this.divSearch_onkeyup = function(obj:nexacro.Div,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divSearch.form.btnSearch.click();
+};
+
+/* 함수설명 : 신규 접수 (행추가)
+ * Parameter :
+ */
+this.btnAdd_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	var nRow = this.dsMain.addRow();
+	this.dsMain.setColumn(nRow, "SANGTAE_CD", "10");
+	this.dsMain.setColumn(nRow, "JEOPSU_DT", this.gfnGetDate());   // 표시용. 실제 접수일자는 서버 일자
+	this.dsMain.set_rowposition(nRow);
+	this.fnSetDetail();
+	this.divDetail.form.edtJEUNGGWON_NO.setFocus();
+};
+
+/* 함수설명 : 접수취소 (저장 시 반영)
+ * Parameter :
+ */
+this.btnDelete_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	var nRow = this.dsMain.rowposition;
+	if (nRow < 0) {
+		this.gfnAlertMsg("선택된 행이 없습니다.");
+		return;
+	}
+	if (this.dsMain.getRowType(nRow) == Dataset.ROWTYPE_INSERT) {   // 저장 전 신규 행은 그냥 제거
+		this.dsMain.deleteRow(nRow);
+		return;
+	}
+	if (this.dsMain.getColumn(nRow, "SANGTAE_CD") != "10") {
+		this.gfnAlertMsg("접수 상태인 건만 접수취소할 수 있습니다.");
+		return;
+	}
+	if (!this.gfnConfirmMsg("[" + this.dsMain.getColumn(nRow, "SAGO_NO") + "] 접수를 취소하시겠습니까?\n(저장해야 반영됩니다)")) return;
+	this.dsMain.deleteRow(nRow);
+};
+
+/* 함수설명 : 저장 버튼 클릭
+ * Parameter :
+ */
+this.btnSave_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.fnPreSave()) {
+		this.fnSave();
+	}
+};
+
+/* 함수설명 : 그리드 클릭 (헤더 클릭은 무시)
+ * Parameter :
+ */
+this.grdMain_oncellclick = function(obj:nexacro.Grid,e:nexacro.GridClickEventInfo)
+{
+	if (e.row < 0) return;
+};
+
+/* 함수설명 : 행 이동 → 상세 영역 편집 가능 여부 갱신
+ * Parameter :
+ */
+this.dsMain_onrowposchanged = function(obj:nexacro.NormalDataset,e:nexacro.DSRowPosChangeEventInfo)
+{
+	this.fnSetDetail();
+};
+
+/* 함수설명 : 컬럼 변경 전 확인 (권한·상태상 바꿀 수 없는 값이면 변경 취소)
+ * Parameter :
+ */
+this.dsMain_cancolumnchange = function(obj:nexacro.NormalDataset,e:nexacro.DSColChangeEventInfo)
+{
+	if (obj.getRowType(e.row) == Dataset.ROWTYPE_INSERT) return true;
+
+	var sSangtae = obj.getColumn(e.row, "SANGTAE_CD");
+	if (e.columnid == "DAMDANG_NO" || e.columnid == "DAMDANG_NM") {
+		return this.fv_canBaejeong && (sSangtae == "10" || sSangtae == "20");
+	}
+	if (e.columnid == "SANGTAE_CD" || e.columnid == "PIBOHEOMJA_TEL") {
+		return false;
+	}
+	return this.fv_canJeopsu && sSangtae == "10";
+};
+
+/* 함수설명 : 담당 사정사 Enter → 검색 팝업 (1건이면 자동 선택)
+ * Parameter :
+ */
+this.divDetail_edtDAMDANG_NO_onkeyup = function(obj:nexacro.Edit,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) {
+		obj.updateToDataset();
+		if (!this.gfnIsNull(obj.value)) this.fnPopSajeongsa("");
+	}
+};
+
+/* 함수설명 : 담당 사정사 입력이 바뀌면 이름 지움 (팝업으로 확정해야 이름이 채워짐)
+ * Parameter :
+ */
+this.divDetail_edtDAMDANG_NO_oninput = function(obj:nexacro.Edit,e:nexacro.InputEventInfo)
+{
+	this.dsMain.setColumn(this.dsMain.rowposition, "DAMDANG_NM", "");
+};
+
+/* 함수설명 : 담당 사정사 검색 버튼
+ * Parameter :
+ */
+this.divDetail_btnDAMDANG_NO_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.fnPopSajeongsa("BTN");
+};
+]]></Script>
+  </Form>
+</FDL>
