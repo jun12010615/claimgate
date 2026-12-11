@@ -125,6 +125,9 @@ IntelliJ에서 하려면: 오른쪽 Maven 탭 → `claimgate > Lifecycle > packa
 
 3. **테스트** → 왼쪽 아래 "상태: 성공" → **저장** → **접속**
 
+> 💡 `system`으로 만든 접속(예: ClaimGate-SYSTEM)의 "테이블"에는 **SYSTEM 계정의 테이블만** 보인다. 우리 테이블은 CLAIMGATE 계정 소유라 안 보이는 게 정상.
+> 꼭 SYSTEM 접속에서 보려면: 트리 맨 아래 **다른 사용자 → CLAIMGATE → 테이블**, 또는 SQL에서 `SELECT * FROM CLAIMGATE.SG_SAGO_M;`. 평소에는 위처럼 **claimgate 계정으로 접속**하는 게 편하다.
+
 **테이블 보기 (마우스로)**
 - 왼쪽 `ClaimGate` 접속 → **테이블** 펼치기 → 테이블 더블클릭 → 위쪽 **데이터** 탭에서 행 확인
 - **열** 탭: 컬럼 정의 / **제약 조건** 탭: PK·FK·UNIQUE·CHECK (Gate 2의 `UK_JG_JIGEUP_M_IDEM` 같은 제약 확인용)
