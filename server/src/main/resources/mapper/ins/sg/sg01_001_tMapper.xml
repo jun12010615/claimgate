@@ -22,6 +22,11 @@
 		     , S.DAMDANG_NO
 		     , U.USER_NM                                      AS DAMDANG_NM
 		     , TO_CHAR(S.BAEJEONG_DT, 'YYYYMMDDHH24MISS')     AS BAEJEONG_DT
+		     , S.UISIM_JEOMSU                                                      /* Gate 1 의심 점수 */
+		     , S.UISIM_DEUNGGEUP_CD                                                /* Gate 1 등급 L/M/H */
+		     , (SELECT LISTAGG(H.GEUNGEO, ' / ') WITHIN GROUP (ORDER BY H.RULE_CD)
+		          FROM SG_UISIM_H H
+		         WHERE H.SAGO_NO = S.SAGO_NO)                 AS UISIM_GEUNGEO      /* 근거 (그리드 툴팁) */
 		     , S.VERSION_NO
 		  FROM SG_SAGO_M S
 		  LEFT OUTER JOIN CM_USER_M U
@@ -38,6 +43,9 @@
 		</if>
 		<if test='PIBOHEOMJA_NM != null and PIBOHEOMJA_NM != ""'>
 		   AND S.PIBOHEOMJA_NM LIKE #{PIBOHEOMJA_NM} || '%'                      /* 피보험자명 (앞부분 일치) */
+		</if>
+		<if test='UISIM_DEUNGGEUP_CD != null and UISIM_DEUNGGEUP_CD != ""'>
+		   AND S.UISIM_DEUNGGEUP_CD = #{UISIM_DEUNGGEUP_CD}                      /* 의심 등급 */
 		</if>
 		<if test='MI_BAEJEONG_YN == "Y"'>
 		   AND S.DAMDANG_NO IS NULL                                              /* 미배정만 */

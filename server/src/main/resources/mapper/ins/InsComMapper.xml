@@ -30,6 +30,19 @@
 		)
 	</insert>
 
+	<!-- 보험 계약 (접수 시 증권 유효성 검증 + Gate 1 룰 평가용) -->
+	<select id="selectGyeyak" parameterType="String" resultType="HashMap">
+		SELECT JEUNGGWON_NO
+		     , SANGPUM_GB
+		     , PIBOHEOMJA_NM
+		     , GYEYAK_DT
+		     , BOJANG_START_DT
+		     , BOJANG_END_DT
+		     , BOJANG_HANDO_AMT
+		  FROM GY_GYEYAK_M
+		 WHERE JEUNGGWON_NO = #{JEUNGGWON_NO}
+	</select>
+
 	<!-- 공통코드 유효 여부 -->
 	<select id="selectCodeCnt" parameterType="HashMap" resultType="int">
 		SELECT COUNT(*)

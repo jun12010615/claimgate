@@ -26,6 +26,11 @@ public class InsComDAO extends EgovAbstractMapper {
 		insert("InsComMapper.insertSangtaeHist", p);
 	}
 
+	/** 보험 계약 (없으면 null) */
+	public Map<String, Object> selectGyeyak(String jeunggwonNo) {
+		return selectOne("InsComMapper.selectGyeyak", jeunggwonNo);
+	}
+
 	public boolean isValidCode(String groupCd, Object comCd) {
 		if (comCd == null) {
 			return false;

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Gate 1 사기 의심 룰 -->
+<mapper namespace="UisimMapper">
+
+	<!-- 사용 중인 룰 설정 (임계값·점수는 운영 중 이 테이블에서 조정) -->
+	<select id="selectRuleList" resultType="HashMap">
+		SELECT RULE_CD
+		     , RULE_NM
+		     , JEOMSU
+		     , GIJUN_VAL1
+		     , GIJUN_VAL2
+		  FROM SG_UISIM_RULE_C
+		 WHERE SAYONG_YN = 'Y'
+		 ORDER BY RULE_CD
+	</select>
+
+	<!-- R02: 같은 증권의 기간 내 청구 건수 (이번 건 포함, 접수취소 제외) -->
+	<select id="selectClaimCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM SG_SAGO_M
+		 WHERE JEUNGGWON_NO = #{JEUNGGWON_NO}
+		   AND SAGO_DT BETWEEN #{FROM_DT} AND #{TO_DT}
+		   AND SANGTAE_CD <![CDATA[<>]]> '99'
+	</select>
+
+	<!-- 재평가 전 기존 결과 삭제 -->
+	<delete id="deleteUisimH" parameterType="String">
+		DELETE FROM SG_UISIM_H
+		 WHERE SAGO_NO = #{SAGO_NO}
+	</delete>
+
+	<insert id="insertUisimH" parameterType="HashMap">
+		INSERT INTO SG_UISIM_H (
+		       SAGO_NO
+		     , RULE_CD
+		     , JEOMSU
+		     , GEUNGEO
+		     , PYEONGGA_DT
+		) VALUES (
+		       #{SAGO_NO}
+		     , #{RULE_CD}
+		     , #{JEOMSU}
+		     , #{GEUNGEO}
+		     , SYSDATE
+		)
+	</insert>
+
+	<!-- 사고에 점수·등급 반영 (파생 값이라 VERSION_NO는 올리지 않음) -->
+	<update id="updateSagoUisim" parameterType="HashMap">
+		UPDATE SG_SAGO_M
+		   SET UISIM_JEOMSU       = #{UISIM_JEOMSU}
+		     , UISIM_DEUNGGEUP_CD = #{UISIM_DEUNGGEUP_CD}
+		 WHERE SAGO_NO = #{SAGO_NO}
+	</update>
+
+</mapper>

@@ -21,6 +21,7 @@ import cg.cmmn.nexacro.NxDataset;
 import cg.cmmn.session.SessionUser;
 import cg.ins.cmmn.InsComDAO;
 import cg.ins.cmmn.SagoSangtae;
+import cg.ins.cmmn.uisim.UisimEngine;
 import cg.ins.sg.sg01.service.sg01_001_tService;
 
 /**
@@ -60,6 +61,9 @@ public class sg01_001_tServiceImpl extends EgovAbstractServiceImpl implements sg
 
 	@Resource(name = "insComDAO")
 	private InsComDAO insComDAO;
+
+	@Resource(name = "uisimEngine")
+	private UisimEngine uisimEngine;
 
 	@Override
 	public List<Map<String, Object>> selectMain(Map<String, Object> map) {
@@ -107,13 +111,14 @@ public class sg01_001_tServiceImpl extends EgovAbstractServiceImpl implements sg
 
 		Map<String, Object> no = dao.selectNewSagoNo();
 		LocalDate today = parseYmd(no.get("TODAY"));
-		validateContent(row, label, today);
+		Map<String, Object> gyeyak = validateContent(row, label, today);
 		checkBytes(row, "PIBOHEOMJA_TEL", "연락처", 20, label);
 
 		row.put("SAGO_NO", no.get("SAGO_NO"));
 		row.put("JEOPSU_DT", no.get("TODAY"));   // 접수일자는 서버 일자
 		dao.insertMain(row);
 		insComDAO.insertSangtaeHist(row, null, SagoSangtae.JEOPSU, null);
+		uisimEngine.evaluateAndSave(row, gyeyak);   // Gate 1
 	}
 
 	/* ------------------------------------------------------------------ 수정 / 배정 */
@@ -136,13 +141,14 @@ public class sg01_001_tServiceImpl extends EgovAbstractServiceImpl implements sg
 
 		SagoSangtae before = SagoSangtae.of((String) cur.get("SANGTAE_CD"));
 		SagoSangtae after  = before;
+		Map<String, Object> gyeyak = null;
 
 		if (contentChg) {
 			requireGwonhan(user, label, "접수 내용 수정", SessionUser.GWONHAN_JEOPSU, SessionUser.GWONHAN_ADMIN);
 			if (before != SagoSangtae.JEOPSU) {
 				throw new BizException("[" + label + "] 접수 상태에서만 접수 내용을 수정할 수 있습니다.");
 			}
-			validateContent(row, label, LocalDate.now());
+			gyeyak = validateContent(row, label, LocalDate.now());
 		}
 		if (damdangChg) {
 			requireGwonhan(user, label, "손해사정사 배정", SessionUser.GWONHAN_TEAMJANG, SessionUser.GWONHAN_ADMIN);
@@ -163,6 +169,9 @@ public class sg01_001_tServiceImpl extends EgovAbstractServiceImpl implements sg
 
 		if (dao.updateMain(row) != 1) {
 			throw conflict(label);
+		}
+		if (contentChg) {
+			uisimEngine.evaluateAndSave(row, gyeyak);   // 접수 내용이 바뀌면 Gate 1 재평가
 		}
 		if (damdangChg) {
 			String sayu = (before == SagoSangtae.BAEJEONG)
@@ -209,7 +218,8 @@ public class sg01_001_tServiceImpl extends EgovAbstractServiceImpl implements sg
 		return new BizException("[" + label + "] 다른 사용자가 먼저 변경했습니다. 다시 조회한 후 처리하세요.");
 	}
 
-	private void validateContent(Map<String, Object> row, String label, LocalDate today) {
+	/** 접수 내용 검증. 통과하면 해당 보험 계약을 돌려준다 (Gate 1 평가에 사용) */
+	private Map<String, Object> validateContent(Map<String, Object> row, String label, LocalDate today) {
 		required(row, "JEUNGGWON_NO", "증권번호", label);
 		required(row, "PIBOHEOMJA_NM", "피보험자명", label);
 		required(row, "SAGO_DT", "사고일자", label);
@@ -247,6 +257,22 @@ public class sg01_001_tServiceImpl extends EgovAbstractServiceImpl implements sg
 		if (amt.precision() - amt.scale() > 15) {
 			throw new BizException("[" + label + "] 청구금액이 너무 큽니다.");
 		}
+
+		// 보험 계약 검증: 존재 / 상품과 사고유형 일치 / 보장기간 내 사고
+		Map<String, Object> gyeyak = insComDAO.selectGyeyak(String.valueOf(row.get("JEUNGGWON_NO")).trim());
+		if (gyeyak == null) {
+			throw new BizException("[" + label + "] 존재하지 않는 증권번호입니다.");
+		}
+		if (!String.valueOf(gyeyak.get("SANGPUM_GB")).equals(String.valueOf(row.get("SAGO_YUHYEONG_CD")))) {
+			throw new BizException("[" + label + "] 사고유형이 계약 상품과 다릅니다.");
+		}
+		String sagoYmd = sagoDt.format(YMD);
+		String start   = String.valueOf(gyeyak.get("BOJANG_START_DT"));
+		String end     = String.valueOf(gyeyak.get("BOJANG_END_DT"));
+		if (sagoYmd.compareTo(start) < 0 || sagoYmd.compareTo(end) > 0) {
+			throw new BizException("[" + label + "] 사고일자가 보장기간(" + start + " ~ " + end + ")에 포함되지 않습니다.");
+		}
+		return gyeyak;
 	}
 
 	private static void requireGwonhan(SessionUser user, String label, String action, String... codes) {
