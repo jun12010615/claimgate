@@ -83,6 +83,9 @@
 		<if test='SUHAENG_GB != null and SUHAENG_GB != ""'>
 		           AND L.SUHAENG_GB = #{SUHAENG_GB}
 		</if>
+		<if test='EXCL_SELF_YN == "Y"'>
+		           AND L.PGM_ID <![CDATA[<>]]> 'cm01_002_t'   /* 접속기록 조회 화면 자신의 기록 제외 (보는 행위가 목록을 늘리지 않게) */
+		</if>
 		<if test='DAESANG != null and DAESANG != ""'>
 		           AND L.DAESANG_INFO LIKE '%' || #{DAESANG} || '%'
 		</if>

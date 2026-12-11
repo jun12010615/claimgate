@@ -21,8 +21,9 @@
               <Static id="staSUHAENG_GB" taborder="12" text="수행" left="540" top="48" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
               <Combo id="cboSUHAENG_GB" taborder="13" left="580" top="48" width="100" height="28" innerdataset="@dsSuhaengCbo" codecolumn="COM_CD" datacolumn="CD_NM"/>
               <Static id="staDAESANG" taborder="14" text="정보주체" left="700" top="48" width="64" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
-              <Edit id="edtDAESANG" taborder="15" left="764" top="48" width="180" height="28" displaynulltext="사고번호·사번 일부"/>
-              <Button id="btnSearch" taborder="16" text="조회" right="16" top="26" width="80" height="32" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 14px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnSearch_onclick"/>
+              <Edit id="edtDAESANG" taborder="15" left="764" top="48" width="120" height="28" displaynulltext="사고번호·사번 일부"/>
+              <CheckBox id="chkEXCL_SELF_YN" taborder="17" text="이 화면 기록 제외" left="896" top="48" width="128" height="28" truevalue="Y" falsevalue="N" tooltiptext="접속기록 조회 화면을 본 기록은 목록에서 빼고 봅니다 (기록 자체는 남음)"/>
+              <Button id="btnSearch" taborder="16" text="조회" right="16" top="10" width="70" height="66" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 14px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnSearch_onclick"/>
             </Layout>
           </Layouts>
         </Div>
@@ -127,11 +128,13 @@
           <Column id="PGM_ID" type="STRING" size="30"/>
           <Column id="SUHAENG_GB" type="STRING" size="1"/>
           <Column id="DAESANG" type="STRING" size="50"/>
+          <Column id="EXCL_SELF_YN" type="STRING" size="1"/>
         </ColumnInfo>
         <Rows>
           <Row>
             <Col id="GUBUN">JEOPSOK</Col>
             <Col id="JEOMGEOM_YN">N</Col>
+            <Col id="EXCL_SELF_YN">Y</Col>
           </Row>
         </Rows>
       </Dataset>
@@ -251,6 +254,7 @@
       <BindItem id="item6" compid="divSearch.form.cboPGM_ID" propid="value" datasetid="dsSch" columnid="PGM_ID"/>
       <BindItem id="item7" compid="divSearch.form.cboSUHAENG_GB" propid="value" datasetid="dsSch" columnid="SUHAENG_GB"/>
       <BindItem id="item8" compid="divSearch.form.edtDAESANG" propid="value" datasetid="dsSch" columnid="DAESANG"/>
+      <BindItem id="item9" compid="divSearch.form.chkEXCL_SELF_YN" propid="value" datasetid="dsSch" columnid="EXCL_SELF_YN"/>
     </Bind>
     <Script type="xscript5.1"><![CDATA[/*******************************************************************************
  * 화면명      : cm01_002_t
@@ -370,6 +374,7 @@ this.fnSetGubun = function() {
 	objS.cboSUHAENG_GB.set_visible(!bLogin);
 	objS.staDAESANG.set_visible(!bLogin);
 	objS.edtDAESANG.set_visible(!bLogin);
+	objS.chkEXCL_SELF_YN.set_visible(!bLogin);
 
 	this.grdLogin.set_visible(bLogin);
 	this.grdJeopsok.set_visible(!bLogin);

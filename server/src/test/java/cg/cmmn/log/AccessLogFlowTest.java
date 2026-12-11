@@ -153,6 +153,34 @@ class AccessLogFlowTest extends NxTestSupport {
 		assertThat(errorCode(sagoList(s))).isEqualTo(NxErrorCode.OK);
 	}
 
+	@Test
+	@DisplayName("기록 대상 좁히기: 콤보·정보주체 없는 정상 조회는 기록 안 함, 개인정보로 검색했으면 0건이어도 기록")
+	void onlyPersonalInfoRequestsAreLogged() throws Exception {
+		MockHttpSession admin = login("Z0001");
+		call("/cm01_002_t/selectPgmCbo.do", nxParams(), admin);
+		call("/sg01_001_t/selectMain.do", nxParams("JEOPSU_DT_FROM", "20200101", "JEOPSU_DT_TO", "20200131"), admin);   // 0건, 개인정보 조건 없음
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM CM_JEOPSOK_LOG_H", Integer.class)).isZero();
+
+		call("/sg01_001_t/selectMain.do", nxParams("JEOPSU_DT_FROM", "20200101", "JEOPSU_DT_TO", "20200131", "PIBOHEOMJA_NM", "홍길동"), admin);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM CM_JEOPSOK_LOG_H", Integer.class)).isEqualTo(1);
+		assertThat(lastLog()).containsEntry("RSLT_CNT", java.math.BigDecimal.ZERO);
+	}
+
+	@Test
+	@DisplayName("'이 화면 기록 제외'면 접속기록 조회를 몇 번 해도 목록이 늘지 않는다 (기록 자체는 남음)")
+	void viewerExcludesItself() throws Exception {
+		sagoList(login("R0001"));
+		MockHttpSession admin = login("Z0001");
+
+		int[] sizes = new int[3];
+		for (int i = 0; i < 3; i++) {
+			sizes[i] = rows(call("/cm01_002_t/selectJeopsok.do",
+					nxParams("FROM_DT", TODAY, "TO_DT", TODAY, "EXCL_SELF_YN", "Y"), admin), "dsResult").size();
+		}
+		assertThat(sizes).containsOnly(1);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM CM_JEOPSOK_LOG_H WHERE PGM_ID = 'cm01_002_t'", Integer.class)).isEqualTo(3);
+	}
+
 	/* ------------------------------------------------------------------ 접속기록 조회 화면 */
 
 	@Test

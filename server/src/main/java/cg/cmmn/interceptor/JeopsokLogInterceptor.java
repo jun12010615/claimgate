@@ -39,6 +39,8 @@ import cg.cmmn.session.SessionUtil;
  *   <li>컨트롤러를 고치지 않는다. NxRequest·NxResponse가 요청/응답 데이터를 요청 속성에 남기고({@link AccessLogContext}) 여기서 꺼낸다</li>
  *   <li>기록은 업무와 별도 트랜잭션. 기록에 실패해도 이미 끝난 업무 응답에는 영향을 주지 않고 ERROR 로그를 남긴다 (운영에서는 경보 대상)</li>
  *   <li>비밀번호 같은 값은 기록하지 않고, 이름·연락처 같은 조건 값은 마스킹한다 (접속기록 자체가 개인정보 유출 통로가 되면 안 됨)</li>
+ *   <li><b>기록 대상 = 개인정보를 실제로 다룬 요청</b> ({@link #shouldLog}). 화면을 열 때마다 나가는 콤보·빈 조회까지 남기면
+ *       기록이 의미 없이 불어나고, 점검할 때 정작 봐야 할 기록이 묻힌다</li>
  * </ul>
  */
 public class JeopsokLogInterceptor implements HandlerInterceptor {
@@ -56,6 +58,9 @@ public class JeopsokLogInterceptor implements HandlerInterceptor {
 	private static final Set<String> SKIP_VARS = Set.of("PGM_ID", "MENU_ID", "IDEM_KEY");
 
 	private static final int MAX_DAESANG = 20;
+
+	/** 결과와 무관하게 항상 기록하는 화면: 접속기록 조회 (감시하는 사람의 열람도 감시 대상) */
+	private static final Set<String> ALWAYS_LOG_PGM = Set.of("cm01_002_t");
 
 	@Resource(name = "jeopsokLogService")
 	private JeopsokLogService jeopsokLogService;
@@ -92,10 +97,46 @@ public class JeopsokLogInterceptor implements HandlerInterceptor {
 			Object start = request.getAttribute(START);
 			log.put("CHURI_MS", start == null ? null : System.currentTimeMillis() - (Long) start);
 
+			if (!shouldLog(m.group(1), m.group(2), (String) log.get("SUHAENG_GB"), (Integer) log.get("RSLT_CD"),
+					log.get("DAESANG_INFO") != null, hasPersonalCondition(req))) {
+				return;
+			}
 			jeopsokLogService.insertJeopsokLog(log);
 		} catch (Exception e) {
 			LOGGER.error("접속기록 저장 실패: url={}", request.getRequestURI(), e);
 		}
+	}
+
+	/**
+	 * 기록할지 판단.
+	 * <pre>
+	 *   항상 기록 : 변경(W)·AI 요청(A) / 차단·오류(결과 코드 0이 아님) / 접속기록 조회 화면
+	 *   조회(R)   : 정보주체(사고번호·사번)가 응답·요청에 있거나, 이름·연락처 등 개인정보로 검색했을 때만
+	 *               (0건이어도 "홍길동으로 검색"한 사실은 남김)
+	 *   기록 안 함: 콤보·코드 목록(select*Cbo), 정보주체 없는 정상 조회
+	 * </pre>
+	 */
+	static boolean shouldLog(String pgmId, String method, String suhaengGb, Integer rsltCd, boolean hasDaesang, boolean personalCond) {
+		if (!"R".equals(suhaengGb) || (rsltCd != null && rsltCd != 0)) {
+			return true;
+		}
+		if (method.endsWith("Cbo")) {
+			return false;
+		}
+		return ALWAYS_LOG_PGM.contains(pgmId) || hasDaesang || personalCond;
+	}
+
+	/** 요청 변수에 이름·연락처 같은 개인정보 검색 조건이 있는지 */
+	static boolean hasPersonalCondition(NxPlatformData req) {
+		if (req == null) {
+			return false;
+		}
+		for (Map.Entry<String, String> e : req.getVariables().entrySet()) {
+			if (e.getValue() != null && !e.getValue().isEmpty() && isPersonalKey(e.getKey())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** 메서드 이름 규칙으로 수행 구분: select* 조회 / request* AI 요청 / 그 외(save* 등) 변경 */
@@ -197,13 +238,17 @@ public class JeopsokLogInterceptor implements HandlerInterceptor {
 
 	/** 이름(_NM)·연락처(TEL)·주민번호·계좌·이메일은 첫 글자만 남김 */
 	static String mask(String key, String val) {
-		String k = key.toUpperCase(Locale.ROOT);
-		boolean personal = k.endsWith("_NM") || k.contains("TEL") || k.contains("JUMIN")
-				|| k.contains("GYEJWA") || k.contains("EMAIL") || k.equals("SEARCH");
+		boolean personal = isPersonalKey(key);
 		if (!personal || val.length() <= 1) {
 			return personal ? "*" : val;
 		}
 		return val.charAt(0) + "*".repeat(val.length() - 1);
+	}
+
+	private static boolean isPersonalKey(String key) {
+		String k = key.toUpperCase(Locale.ROOT);
+		return k.endsWith("_NM") || k.contains("TEL") || k.contains("JUMIN")
+				|| k.contains("GYEJWA") || k.contains("EMAIL") || k.equals("SEARCH");
 	}
 
 	private static void append(StringBuilder sb, String s) {
