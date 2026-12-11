@@ -66,7 +66,7 @@
               <Band id="body">
                 <Cell text="expr:dataset.getRowType(currow) == 2 ? '신규' : (dataset.getRowType(currow) == 4 ? '수정' : '')" textAlign="center" color="#1b6b3a"/>
                 <Cell col="1" text="bind:SAGO_NO"/>
-                <Cell col="2" text="expr:UISIM_DEUNGGEUP_CD == 'H' ? '고위험' : (UISIM_DEUNGGEUP_CD == 'M' ? '주의' : (dataset.getRowType(currow) == 2 ? '' : '정상'))" textAlign="center" background="expr:UISIM_DEUNGGEUP_CD == 'H' ? '#fde2e0' : (UISIM_DEUNGGEUP_CD == 'M' ? '#fff1cc' : '')" color="expr:UISIM_DEUNGGEUP_CD == 'H' ? '#b3261e' : (UISIM_DEUNGGEUP_CD == 'M' ? '#8a5a00' : '#5b6b82')" font="bold 12px/normal &quot;Malgun Gothic&quot;" tooltiptext="bind:UISIM_GEUNGEO"/>
+                <Cell col="2" text="expr:comp.parent.fnGradeText(currow)" displaytype="decoratetext" textAlign="center" tooltiptext="bind:UISIM_GEUNGEO"/>
                 <Cell col="3" text="bind:UISIM_JEOMSU" textAlign="right"/>
                 <Cell col="4" text="bind:PIBOHEOMJA_NM"/>
                 <Cell col="5" text="bind:SAGO_YUHYEONG_CD" displaytype="combotext" combodataset="dsYuhyeongCbo" combocodecol="COM_CD" combodatacol="CD_NM"/>
@@ -461,6 +461,19 @@ this.fnSetUisim = function(nRow, bNew) {
 	objSta.set_text("Gate 1  " + oStyle[0] + " (" + nScore + "점)  ·  " + sWhy);
 	objSta.set_background(oStyle[1]);
 	objSta.set_color(oStyle[2]);
+};
+
+/* 함수설명 : 그리드 의심등급 표시 (decoratetext 태그로 색·굵기)
+ *            v24 그리드 셀의 background/color 속성은 expr을 지원하지 않아 텍스트 장식으로 표현
+ * Parameter : nRow - 행
+ */
+this.fnGradeText = function(nRow) {
+	if (this.dsMain.getRowType(nRow) == Dataset.ROWTYPE_INSERT) return "";   // 저장 전 신규는 미평가
+
+	var sGrade = this.dsMain.getColumn(nRow, "UISIM_DEUNGGEUP_CD");
+	if (sGrade == "H") return "<fc v='#b3261e'><b v='true'>● 고위험</b></fc>";
+	if (sGrade == "M") return "<fc v='#b26a00'><b v='true'>● 주의</b></fc>";
+	return "<fc v='#2e7d32'>● 정상</fc>";
 };
 
 /* 함수설명 : 손해사정사 검색 팝업 호출

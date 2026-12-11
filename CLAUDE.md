@@ -154,7 +154,7 @@ claimgate/
 | 인프라 | Oracle XE + CLAIMGATE 스키마/시드 적재, Tomcat 9 배포, GitHub 공개 | |
 | 넥사크로 공통 | cgLib 모듈(Util/Transaction/Combo/Popup), 공통 콜백(-9009/-111/-1) | |
 | 넥사크로 프레임 | 로그인 · 상단 · 좌측 메뉴 트리 · 홈(Gate 소개) | **Studio에서 로그인·메뉴·로그아웃 확인 완료** |
-| sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | XML·JS 문법 검사만 통과 → **Studio 실행 확인 필요** |
+| sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | sg01: **HTML5(브라우저)에서 조회·등급 표시·권한 잠금 확인**. 런타임 재실행 확인, 팝업(미Generate)·저장·배정 흐름 확인 남음 |
 
 ### ⏳ 다음 할 일 (우선순위 순)
 
@@ -191,3 +191,10 @@ claimgate/
 | 롤백 테스트가 항상 통과/실패 | 테스트에 @Transactional이면 서비스 트랜잭션이 합류 → DB 재생성 방식 사용 |
 | 넥사크로 공통함수 못 찾음 | include 대신 `_extlib_` 모듈 등록 (TypeDefinition `<Module url="extlib::cgLib.json"/>`) |
 | 브라우저(HTML5) 실행 시 통신 실패 | 다른 출처 → CORS/쿠키. 개발은 넥사크로 런타임, HTML5는 같은 Tomcat에 배포 |
+| 런타임에서 새 화면이 빈 화면 (서버 호출도 없음) | 예전에 띄운 `nexacro.exe`를 닫지 않고 재로그인만 함 → **런타임 창을 완전히 닫고 Generate 후 다시 Launch**. 새 파일(특히 새 폴더)은 Generate 대상인지 확인 (outputs에 `.xfdl.js`가 있어야 함) |
+| 그리드 셀 `background`/`color`에 `expr:`이 안 먹음 (v24) | 스타일 속성은 expr 미지원 → `displaytype="decoratetext"` + `text="expr:comp.parent.fnXxx(currow)"`로 `<fc v='#색'><b v='true'>` 태그 반환 (예: `sg01_001_t.fnGradeText`). 배경색이 꼭 필요하면 xcss 클래스 + `cssclass="expr:..."` |
+
+### 화면 디버깅 방법 (런타임은 콘솔을 볼 수 없음)
+1. Studio Generate 결과(`C:\Users\user\Documents\TOBESOFT\Nexacro N\outputs\ClaimGate`)를 Tomcat `webapps\cgui`로 복사 → `http://localhost:8080/cgui/index.html` (같은 출처라 CORS 없음)
+2. Claude in Chrome으로 열고 `javascript_tool`에서 `nexacro.getApplication()`으로 폼·데이터셋 직접 조사, `read_console_messages`로 `[gfnCallback]` trace 확인
+3. Tomcat `logs\localhost_access_log.*.txt`로 화면이 실제로 서버를 호출했는지 확인
