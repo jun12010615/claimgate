@@ -64,18 +64,41 @@ CREATE TABLE CM_MENU_AUTH_M (
      , CONSTRAINT PK_CM_MENU_AUTH_M PRIMARY KEY (MENU_ID, GWONHAN_CD)
 );
 
-/* ---------- 개인정보 접속기록 (누가, 언제, 어떤 화면에서, 어떤 조건으로) ---------- */
+/* ---------- 개인정보 접속기록 (누가, 언제, 어디서, 어떤 화면에서, 누구의 정보를, 무엇을 했나) ----------
+ * 개인정보 안전성 확보조치 기준의 접속기록 항목: 계정 / 접속일시 / 접속지 / 처리한 정보주체 / 수행업무
+ * 앱에는 이 테이블을 UPDATE·DELETE하는 SQL이 없다 (위·변조 방지, 1년 이상 보관) */
 CREATE TABLE CM_JEOPSOK_LOG_H (
        LOG_SEQ        NUMBER(18)                NOT NULL
      , USER_NO        VARCHAR2(20)              NOT NULL
      , PGM_ID         VARCHAR2(30)
      , REQ_URL        VARCHAR2(200)             NOT NULL
-     , JOHOE_JOGEON   VARCHAR2(1000)                          /* 조회조건 (민감값 마스킹) */
+     , SUHAENG_GB     VARCHAR2(1)                             /* R 조회 / W 변경 / A AI 요청 */
+     , JOHOE_JOGEON   VARCHAR2(1000)                          /* 요청 조건 (이름·연락처 마스킹, 비밀번호 제외) */
+     , DAESANG_INFO   VARCHAR2(1000)                          /* 처리한 정보주체 (사고번호·사번, 최대 20개 + 외 N건) */
+     , RSLT_CNT       NUMBER(10)                              /* 응답 행 수 (대량 조회 점검용) */
+     , RSLT_CD        NUMBER(6)                               /* 0 정상 / -111 업무오류 / -403 권한 없어 차단(기록 전용) / -1 서버오류 */
      , CLIENT_IP      VARCHAR2(45)
+     , CHURI_MS       NUMBER(10)                              /* 처리 시간 */
      , JEOPSOK_DT     DATE          DEFAULT SYSDATE NOT NULL
      , CONSTRAINT PK_CM_JEOPSOK_LOG_H PRIMARY KEY (LOG_SEQ)
 );
+CREATE INDEX IX_CM_JEOPSOK_LOG_H_01 ON CM_JEOPSOK_LOG_H (JEOPSOK_DT, USER_NO);
 CREATE SEQUENCE SQ_CM_JEOPSOK_LOG START WITH 1 INCREMENT BY 1;
+
+/* ---------- 로그인 이력 (성공·실패·잠김·로그아웃. 없는 사번으로 시도한 것도 입력값 그대로 기록) ---------- */
+CREATE TABLE CM_LOGIN_H (
+       LOGIN_SEQ      NUMBER(18)                NOT NULL
+     , USER_NO        VARCHAR2(20)              NOT NULL      /* 입력한 사번 (20바이트까지) */
+     , RSLT_CD        VARCHAR2(1)               NOT NULL      /* S 성공 / F 실패 / L 잠김 / O 로그아웃 */
+     , CLIENT_IP      VARCHAR2(45)
+     , USER_AGENT     VARCHAR2(200)
+     , LOGIN_DT       DATE          DEFAULT SYSDATE NOT NULL
+     , CONSTRAINT PK_CM_LOGIN_H PRIMARY KEY (LOGIN_SEQ)
+     , CONSTRAINT CK_CM_LOGIN_H_RSLT CHECK (RSLT_CD IN ('S', 'F', 'L', 'O'))
+);
+CREATE INDEX IX_CM_LOGIN_H_01 ON CM_LOGIN_H (USER_NO, LOGIN_DT);
+CREATE INDEX IX_CM_LOGIN_H_02 ON CM_LOGIN_H (LOGIN_DT);
+CREATE SEQUENCE SQ_CM_LOGIN_H START WITH 1 INCREMENT BY 1;
 
 /* ---------- 보험 계약 (증권). 접수 시 증권 유효성 검증 + Gate 1 룰(계약일, 보장한도)에 사용 ---------- */
 CREATE TABLE GY_GYEYAK_M (

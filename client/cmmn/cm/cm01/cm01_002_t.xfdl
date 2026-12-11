@@ -1,0 +1,499 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="cm01_002_t" width="1146" height="664" titletext="접속기록 조회" background="#ffffff" onload="form_onload">
+    <Layouts>
+      <Layout width="1146" height="664" screenid="Desktop_screen">
+        <Div id="divSearch" taborder="0" left="16" top="12" right="16" height="88" background="#f6f8fb" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none" onkeyup="divSearch_onkeyup">
+          <Layouts>
+            <Layout>
+              <Radio id="rdoGUBUN" taborder="0" left="16" top="10" width="290" height="28" innerdataset="@dsGubun" codecolumn="COM_CD" datacolumn="CD_NM" direction="vertical" columncount="2" font="bold 13px/normal &quot;Malgun Gothic&quot;" onitemchanged="divSearch_rdoGUBUN_onitemchanged"/>
+              <Static id="staDT" taborder="1" text="기간" left="320" top="10" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Calendar id="calFROM_DT" taborder="2" left="360" top="10" width="120" height="28" dateformat="yyyy-MM-dd"/>
+              <Static id="staTilde" taborder="3" text="~" left="484" top="10" width="14" height="28" textAlign="center"/>
+              <Calendar id="calTO_DT" taborder="4" left="500" top="10" width="120" height="28" dateformat="yyyy-MM-dd"/>
+              <Static id="staUSER_NO" taborder="5" text="사번" left="648" top="10" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Edit id="edtUSER_NO" taborder="6" left="688" top="10" width="120" height="28" displaynulltext="앞부분"/>
+              <CheckBox id="chkJEOMGEOM_YN" taborder="7" text="점검 대상만" left="836" top="10" width="110" height="28" truevalue="Y" falsevalue="N" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#b3261e"/>
+              <Static id="staRSLT_CD" taborder="8" text="결과" left="320" top="48" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Combo id="cboRSLT_CD" taborder="9" left="360" top="48" width="120" height="28" innerdataset="@dsRsltCbo" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staPGM_ID" taborder="10" text="화면" left="320" top="48" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Combo id="cboPGM_ID" taborder="11" left="360" top="48" width="160" height="28" innerdataset="@dsPgmCbo" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staSUHAENG_GB" taborder="12" text="수행" left="540" top="48" width="40" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Combo id="cboSUHAENG_GB" taborder="13" left="580" top="48" width="100" height="28" innerdataset="@dsSuhaengCbo" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staDAESANG" taborder="14" text="정보주체" left="700" top="48" width="64" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Edit id="edtDAESANG" taborder="15" left="764" top="48" width="180" height="28" displaynulltext="사고번호·사번 일부"/>
+              <Button id="btnSearch" taborder="16" text="조회" right="16" top="26" width="80" height="32" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 14px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnSearch_onclick"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staGrdCount" taborder="1" text="총 0건" left="18" top="108" width="120" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Static id="staLegend" taborder="2" text="" left="140" top="108" right="16" height="28" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Grid id="grdLogin" taborder="3" left="16" top="140" right="16" height="350" binddataset="dsLogin" autofittype="none" selecttype="row">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="150"/>
+                <Column size="90"/>
+                <Column size="100"/>
+                <Column size="80"/>
+                <Column size="120"/>
+                <Column size="220"/>
+                <Column size="330"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="일시"/>
+                <Cell col="1" text="입력 사번"/>
+                <Cell col="2" text="이름"/>
+                <Cell col="3" text="결과"/>
+                <Cell col="4" text="IP"/>
+                <Cell col="5" text="점검 사유"/>
+                <Cell col="6" text="브라우저"/>
+              </Band>
+              <Band id="body">
+                <Cell text="expr:comp.parent.fnFmtDt(LOGIN_DT)" textAlign="center"/>
+                <Cell col="1" text="bind:USER_NO"/>
+                <Cell col="2" text="expr:USER_NM ? USER_NM : '(등록 안 됨)'"/>
+                <Cell col="3" text="expr:comp.parent.fnLoginRslt(RSLT_CD)" displaytype="decoratetext" textAlign="center"/>
+                <Cell col="4" text="bind:CLIENT_IP" textAlign="center"/>
+                <Cell col="5" text="bind:JEOMGEOM_SAYU" color="#b3261e"/>
+                <Cell col="6" text="bind:USER_AGENT" tooltiptext="bind:USER_AGENT"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Grid id="grdJeopsok" taborder="4" left="16" top="140" right="16" height="350" binddataset="dsJeopsok" autofittype="none" selecttype="row" visible="false">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="150"/>
+                <Column size="70"/>
+                <Column size="80"/>
+                <Column size="120"/>
+                <Column size="56"/>
+                <Column size="80"/>
+                <Column size="60"/>
+                <Column size="220"/>
+                <Column size="190"/>
+                <Column size="100"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="일시"/>
+                <Cell col="1" text="사번"/>
+                <Cell col="2" text="이름"/>
+                <Cell col="3" text="화면"/>
+                <Cell col="4" text="수행"/>
+                <Cell col="5" text="결과"/>
+                <Cell col="6" text="건수"/>
+                <Cell col="7" text="정보주체"/>
+                <Cell col="8" text="점검 사유"/>
+                <Cell col="9" text="IP"/>
+              </Band>
+              <Band id="body">
+                <Cell text="expr:comp.parent.fnFmtDt(JEOPSOK_DT)" textAlign="center"/>
+                <Cell col="1" text="bind:USER_NO"/>
+                <Cell col="2" text="bind:USER_NM"/>
+                <Cell col="3" text="expr:PGM_NM ? PGM_NM : PGM_ID"/>
+                <Cell col="4" text="expr:SUHAENG_GB == 'R' ? '조회' : (SUHAENG_GB == 'W' ? '변경' : (SUHAENG_GB == 'A' ? 'AI' : ''))" textAlign="center"/>
+                <Cell col="5" text="expr:comp.parent.fnJeopsokRslt(RSLT_CD)" displaytype="decoratetext" textAlign="center"/>
+                <Cell col="6" text="bind:RSLT_CNT" displaytype="number" textAlign="right"/>
+                <Cell col="7" text="bind:DAESANG_INFO" tooltiptext="bind:DAESANG_INFO"/>
+                <Cell col="8" text="bind:JEOMGEOM_SAYU" color="#b3261e"/>
+                <Cell col="9" text="bind:CLIENT_IP" textAlign="center"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Static id="staDetailTitle" taborder="5" text="선택한 기록" left="18" top="498" width="200" height="24" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+        <TextArea id="txaDetail" taborder="6" left="16" top="526" right="16" bottom="12" readonly="true" wordWrap="char" font="normal 12px/1.6 &quot;Malgun Gothic&quot;"/>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsSch">
+        <ColumnInfo>
+          <Column id="GUBUN" type="STRING" size="10"/>
+          <Column id="FROM_DT" type="STRING" size="8"/>
+          <Column id="TO_DT" type="STRING" size="8"/>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="JEOMGEOM_YN" type="STRING" size="1"/>
+          <Column id="RSLT_CD" type="STRING" size="1"/>
+          <Column id="PGM_ID" type="STRING" size="30"/>
+          <Column id="SUHAENG_GB" type="STRING" size="1"/>
+          <Column id="DAESANG" type="STRING" size="50"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="GUBUN">JEOPSOK</Col>
+            <Col id="JEOMGEOM_YN">N</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsLogin" onrowposchanged="ds_onrowposchanged">
+        <ColumnInfo>
+          <Column id="LOGIN_SEQ" type="BIGDECIMAL" size="18"/>
+          <Column id="LOGIN_DT" type="STRING" size="14"/>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="USER_NM" type="STRING" size="50"/>
+          <Column id="RSLT_CD" type="STRING" size="1"/>
+          <Column id="CLIENT_IP" type="STRING" size="45"/>
+          <Column id="USER_AGENT" type="STRING" size="200"/>
+          <Column id="JEOMGEOM_SAYU" type="STRING" size="200"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsJeopsok" onrowposchanged="ds_onrowposchanged">
+        <ColumnInfo>
+          <Column id="LOG_SEQ" type="BIGDECIMAL" size="18"/>
+          <Column id="JEOPSOK_DT" type="STRING" size="14"/>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="USER_NM" type="STRING" size="50"/>
+          <Column id="PGM_ID" type="STRING" size="30"/>
+          <Column id="PGM_NM" type="STRING" size="100"/>
+          <Column id="REQ_URL" type="STRING" size="200"/>
+          <Column id="SUHAENG_GB" type="STRING" size="1"/>
+          <Column id="JOHOE_JOGEON" type="STRING" size="1000"/>
+          <Column id="DAESANG_INFO" type="STRING" size="1000"/>
+          <Column id="RSLT_CNT" type="BIGDECIMAL" size="10"/>
+          <Column id="RSLT_CD" type="BIGDECIMAL" size="6"/>
+          <Column id="CLIENT_IP" type="STRING" size="45"/>
+          <Column id="CHURI_MS" type="BIGDECIMAL" size="10"/>
+          <Column id="JEOMGEOM_SAYU" type="STRING" size="200"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsGubun">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="10"/>
+          <Column id="CD_NM" type="STRING" size="50"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="COM_CD">JEOPSOK</Col>
+            <Col id="CD_NM">개인정보 접속기록</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">LOGIN</Col>
+            <Col id="CD_NM">로그인 이력</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsRsltCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="1"/>
+          <Column id="CD_NM" type="STRING" size="20"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="COM_CD"/>
+            <Col id="CD_NM">전체</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">S</Col>
+            <Col id="CD_NM">성공</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">F</Col>
+            <Col id="CD_NM">실패</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">L</Col>
+            <Col id="CD_NM">잠김</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">O</Col>
+            <Col id="CD_NM">로그아웃</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsSuhaengCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="1"/>
+          <Column id="CD_NM" type="STRING" size="20"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="COM_CD"/>
+            <Col id="CD_NM">전체</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">R</Col>
+            <Col id="CD_NM">조회</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">W</Col>
+            <Col id="CD_NM">변경</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">A</Col>
+            <Col id="CD_NM">AI 요청</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsPgmCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="30"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="divSearch.form.rdoGUBUN" propid="value" datasetid="dsSch" columnid="GUBUN"/>
+      <BindItem id="item1" compid="divSearch.form.calFROM_DT" propid="value" datasetid="dsSch" columnid="FROM_DT"/>
+      <BindItem id="item2" compid="divSearch.form.calTO_DT" propid="value" datasetid="dsSch" columnid="TO_DT"/>
+      <BindItem id="item3" compid="divSearch.form.edtUSER_NO" propid="value" datasetid="dsSch" columnid="USER_NO"/>
+      <BindItem id="item4" compid="divSearch.form.chkJEOMGEOM_YN" propid="value" datasetid="dsSch" columnid="JEOMGEOM_YN"/>
+      <BindItem id="item5" compid="divSearch.form.cboRSLT_CD" propid="value" datasetid="dsSch" columnid="RSLT_CD"/>
+      <BindItem id="item6" compid="divSearch.form.cboPGM_ID" propid="value" datasetid="dsSch" columnid="PGM_ID"/>
+      <BindItem id="item7" compid="divSearch.form.cboSUHAENG_GB" propid="value" datasetid="dsSch" columnid="SUHAENG_GB"/>
+      <BindItem id="item8" compid="divSearch.form.edtDAESANG" propid="value" datasetid="dsSch" columnid="DAESANG"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : cm01_002_t
+ * 화면설명    : 시스템관리 > 접속기록 조회 (관리자 전용, 조회만)
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.12
+ *
+ * 개인정보 접속기록 : 누가·언제·어디서·어떤 화면에서·누구의 정보를·무엇을(조회/변경/AI) 했는지
+ * 로그인 이력       : 성공·실패·잠김·로그아웃 (없는 사번으로 시도한 것도)
+ * "점검 대상만"     : 대량 조회 / 업무시간 외 / 권한 없는 화면 접근 / 계정 잠김 / 없는 사번 시도
+ * 기록을 고치거나 지우는 기능은 없다. 이 화면을 조회한 것도 접속기록에 남는다.
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.DAERYANG_CNT = "100";   // 서버 응답 변수 (대량 조회 기준 건수)
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+
+	// 기본 조회기간: 최근 7일
+	this.dsSch.setColumn(0, "FROM_DT", this.gfnGetDate(-7));
+	this.dsSch.setColumn(0, "TO_DT",   this.gfnGetDate());
+	this.divSearch.form.cboRSLT_CD.set_index(0);
+	this.divSearch.form.cboSUHAENG_GB.set_index(0);
+
+	this.fnSetGubun();
+	this.fnSelectPgmCbo();   // 화면 콤보 → 콜백에서 조회
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 화면 콤보 조회
+ * Parameter :
+ */
+this.fnSelectPgmCbo = function() {
+	this.gfnTransaction("SELECT_PGM", "/cm01_002_t/selectPgmCbo.do", "", "dsPgmCbo=dsResult", "", "fnCallback");
+};
+
+/* 함수설명 : 메인 조회 (구분에 따라 로그인 이력 / 접속기록)
+ * Parameter :
+ */
+this.fnSelectMain = function() {
+	var strArg = this.gfn_convDatasetrowToParamstr(this.dsSch, 0);
+
+	if (this.fnIsLogin()) {
+		this.gfnTransaction("SELECT_LOGIN", "/cm01_002_t/selectLogin.do", "", "dsLogin=dsResult", strArg, "fnCallback");
+	} else {
+		this.gfnTransaction("SELECT_JEOPSOK", "/cm01_002_t/selectJeopsok.do", "", "dsJeopsok=dsResult", strArg, "fnCallback");
+	}
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	if (nErrorCode < 0) { return; }
+
+	switch (strSvcID) {
+		case "SELECT_PGM":
+			var nRow = this.dsPgmCbo.insertRow(0);
+			this.dsPgmCbo.setColumn(nRow, "COM_CD", "");
+			this.dsPgmCbo.setColumn(nRow, "CD_NM", "전체");
+			this.divSearch.form.cboPGM_ID.set_index(0);
+			this.fnSelectMain();
+			break;
+
+		case "SELECT_LOGIN":
+			this.gfn_getDatasetCount(this.dsLogin, this.staGrdCount);
+			this.fnSetDetail();
+			break;
+
+		case "SELECT_JEOPSOK":
+			this.gfn_getDatasetCount(this.dsJeopsok, this.staGrdCount);
+			this.fnSetGubun();   // 대량 조회 기준 건수 안내 갱신
+			this.fnSetDetail();
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : 현재 구분이 로그인 이력인지
+ * Parameter :
+ */
+this.fnIsLogin = function() {
+	return this.dsSch.getColumn(0, "GUBUN") == "LOGIN";
+};
+
+/* 함수설명 : 구분에 따라 검색 항목·그리드·안내 문구 전환
+ * Parameter :
+ */
+this.fnSetGubun = function() {
+	var bLogin = this.fnIsLogin();
+	var objS   = this.divSearch.form;
+
+	objS.staRSLT_CD.set_visible(bLogin);
+	objS.cboRSLT_CD.set_visible(bLogin);
+	objS.staPGM_ID.set_visible(!bLogin);
+	objS.cboPGM_ID.set_visible(!bLogin);
+	objS.staSUHAENG_GB.set_visible(!bLogin);
+	objS.cboSUHAENG_GB.set_visible(!bLogin);
+	objS.staDAESANG.set_visible(!bLogin);
+	objS.edtDAESANG.set_visible(!bLogin);
+
+	this.grdLogin.set_visible(bLogin);
+	this.grdJeopsok.set_visible(!bLogin);
+
+	this.staLegend.set_text(bLogin
+		? "점검 사유: 계정 잠김 · 없는 사번으로 시도 · 업무시간 외(07시 전·22시 이후) 로그인   |   최근 1,000건까지"
+		: "점검 사유: 권한 없는 화면 접근 · 대량 조회(" + this.DAERYANG_CNT + "건 이상) · 업무시간 외(07시 전·22시 이후)   |   최근 1,000건까지");
+	this.gfn_getDatasetCount(bLogin ? this.dsLogin : this.dsJeopsok, this.staGrdCount);
+};
+
+/* 함수설명 : 조회 전 검증
+ * Parameter :
+ */
+this.fnPreSelect = function() {
+	var sFrom = this.gfnNvl(this.dsSch.getColumn(0, "FROM_DT"), "");
+	var sTo   = this.gfnNvl(this.dsSch.getColumn(0, "TO_DT"), "");
+	if (sFrom == "" || sTo == "") {
+		this.gfnAlertMsg("기간 은(는) 필수입력항목입니다.");
+		return false;
+	}
+	if (sFrom > sTo) {
+		this.gfnAlertMsg("기간 시작일이 종료일보다 클 수 없습니다.");
+		return false;
+	}
+	return true;
+};
+
+/* 함수설명 : 선택한 기록의 긴 내용(조건·정보주체·브라우저)을 아래에 표시
+ * Parameter :
+ */
+this.fnSetDetail = function() {
+	var sText = "";
+	if (this.fnIsLogin()) {
+		var nRow = this.dsLogin.rowposition;
+		if (nRow >= 0) {
+			sText = "일시 : "     + this.fnFmtDt(this.dsLogin.getColumn(nRow, "LOGIN_DT"))
+			      + "\n사번 : "   + this.dsLogin.getColumn(nRow, "USER_NO") + "   IP : " + this.gfnNvl(this.dsLogin.getColumn(nRow, "CLIENT_IP"), "")
+			      + "\n브라우저 : " + this.gfnNvl(this.dsLogin.getColumn(nRow, "USER_AGENT"), "");
+		}
+	} else {
+		var nRow = this.dsJeopsok.rowposition;
+		if (nRow >= 0) {
+			sText = "요청 : "       + this.dsJeopsok.getColumn(nRow, "REQ_URL")
+			      + "   (처리 " + this.gfnNvl(this.dsJeopsok.getColumn(nRow, "CHURI_MS"), "-") + "ms)"
+			      + "\n조건 : "     + this.gfnNvl(this.dsJeopsok.getColumn(nRow, "JOHOE_JOGEON"), "(없음)")
+			      + "\n정보주체 : " + this.gfnNvl(this.dsJeopsok.getColumn(nRow, "DAESANG_INFO"), "(없음)");
+		}
+	}
+	this.txaDetail.set_value(sText);
+};
+
+/* 함수설명 : 일시 표시 (YYYYMMDDHH24MISS → YYYY-MM-DD HH:MI:SS)
+ * Parameter : sVal - 일시 문자열
+ */
+this.fnFmtDt = function(sVal) {
+	if (this.gfnIsNull(sVal)) return "";
+	var s = String(sVal);
+	return s.substr(0, 4) + "-" + s.substr(4, 2) + "-" + s.substr(6, 2) + " "
+	     + s.substr(8, 2) + ":" + s.substr(10, 2) + ":" + s.substr(12, 2);
+};
+
+/* 함수설명 : 로그인 결과 표시 (decoratetext)
+ * Parameter : sCd - S/F/L/O
+ */
+this.fnLoginRslt = function(sCd) {
+	if (sCd == "S") return "<fc v='#2e7d32'>성공</fc>";
+	if (sCd == "F") return "<fc v='#b26a00'>실패</fc>";
+	if (sCd == "L") return "<fc v='#b3261e'><b v='true'>잠김</b></fc>";
+	if (sCd == "O") return "<fc v='#7d8aa0'>로그아웃</fc>";
+	return "";
+};
+
+/* 함수설명 : 접속기록 결과 표시 (decoratetext)
+ * Parameter : nCd - 0 정상 / -111 업무오류 / -403 권한 없어 차단 / -1 서버오류
+ */
+this.fnJeopsokRslt = function(nCd) {
+	var n = Number(nCd);
+	if (n == 0)    return "<fc v='#2e7d32'>정상</fc>";
+	if (n == -403) return "<fc v='#b3261e'><b v='true'>차단</b></fc>";
+	if (n == -111) return "<fc v='#b26a00'>업무오류</fc>";
+	if (n == -1)   return "<fc v='#b3261e'>서버오류</fc>";
+	return "";
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+/* 함수설명 : 조회 버튼 클릭
+ * Parameter :
+ */
+this.divSearch_btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.fnPreSelect()) {
+		this.fnSelectMain();
+	}
+};
+
+/* 함수설명 : 검색영역 Enter → 조회
+ * Parameter :
+ */
+this.divSearch_onkeyup = function(obj:nexacro.Div,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divSearch.form.btnSearch.click();
+};
+
+/* 함수설명 : 구분 변경 → 화면 전환 후 바로 조회
+ * Parameter :
+ */
+this.divSearch_rdoGUBUN_onitemchanged = function(obj:nexacro.Radio,e:nexacro.ItemChangeEventInfo)
+{
+	this.dsSch.setColumn(0, "GUBUN", e.postvalue);
+	this.fnSetGubun();
+	this.fnSetDetail();
+	if (this.fnPreSelect()) this.fnSelectMain();
+};
+
+/* 함수설명 : 행 이동 → 아래 상세 갱신
+ * Parameter :
+ */
+this.ds_onrowposchanged = function(obj:nexacro.NormalDataset,e:nexacro.DSRowPosChangeEventInfo)
+{
+	this.fnSetDetail();
+};
+]]></Script>
+  </Form>
+</FDL>

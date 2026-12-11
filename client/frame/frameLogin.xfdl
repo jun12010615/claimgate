@@ -36,6 +36,9 @@
           <Column id="GWONHAN_CD" type="STRING" size="2"/>
           <Column id="TEAM_CD" type="STRING" size="10"/>
           <Column id="PW_CHG_REQ_YN" type="STRING" size="1"/>
+          <Column id="PREV_LOGIN_DT" type="STRING" size="14"/>
+          <Column id="PREV_LOGIN_IP" type="STRING" size="45"/>
+          <Column id="FAIL_SINCE_CNT" type="BIGDECIMAL" size="5"/>
         </ColumnInfo>
       </Dataset>
       <Dataset id="dsMenu">
@@ -132,6 +135,10 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 			this.objApp.gvLeftFrame.form.fnInitMenu();
 			this.objApp.gvWorkFrame.set_formurl("frame::frameHome.xfdl");
 			this.objApp.gvRootFrameSet.set_separatesize("0,*");
+
+			// 홈이 이미 떠 있으면 formurl이 같아 다시 로드되지 않으므로 지난 로그인 정보를 직접 갱신
+			var objHome = this.objApp.gvWorkFrame.form;
+			if (objHome && objHome.fnShowLastLogin) objHome.fnShowLastLogin();
 
 			// 임시 비밀번호(신규 등록·관리자 초기화) → 변경 팝업 강제 (서버도 변경 전 업무 요청을 막음)
 			if (this.objApp.gdsUserInfo.getColumn(0, "PW_CHG_REQ_YN") == "Y") {

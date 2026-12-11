@@ -231,14 +231,16 @@ claimgate/
 │      04_demo_daesa.sql  (Oracle 전용 대사 시연 데이터, 다시 실행하면 초기화)
 │      05_demo_ai.sql     (Oracle 전용 AI 시연 사고 SG2026120900011, 다시 실행하면 초기화)
 │      06_user_admin.sql  (Oracle 마이그레이션: 사용자 관리 컬럼·메뉴. 12/12 이전 DB에 한 번만, 실서버 반영 완료)
+│      07_access_log.sql  (Oracle 마이그레이션: 접속기록 컬럼·CM_LOGIN_H·메뉴. 06 다음에 한 번만, 실서버 반영 완료)
 ├ server/  (Maven war → cg.war, context /cg)
 │  └ src/main/java/cg/
 │     ├ cmmn/nexacro/     NxXmlReader/Writer, NxRequest/NxResponse, NxDataset, NxErrorCode  ← X-API 대체
 │     ├ cmmn/exception/   BizException (RuntimeException, ErrorCode -111)
 │     ├ cmmn/session/     SessionUser(record), SessionUtil (로그인 시 세션 재발급)
-│     ├ cmmn/interceptor/ AuthInterceptor (세션 -9009 + URL 화면ID로 메뉴 권한 확인)
+│     ├ cmmn/interceptor/ JeopsokLogInterceptor(개인정보 접속기록, Auth보다 먼저 등록) · AuthInterceptor (세션 -9009 + 계정 버전 + 임시 비밀번호 차단 + URL 화면ID로 메뉴 권한)
+│     ├ cmmn/log/         AccessLogContext(요청·응답 데이터를 요청 속성에 보관), JeopsokLogService(접속기록·로그인 이력 INSERT, 직전 로그인)
 │     ├ cmmn/login/       로그인(BCrypt, 5회 잠금, 실패 메시지 통일), 메뉴, 본인 비밀번호 변경, PasswordPolicy(정책·임시 비밀번호)
-│     ├ cmmn/cm/cm01/     cm01_001_t 사용자 관리 (관리자: 등록·수정·사용중지·잠금 해제·비밀번호 초기화)
+│     ├ cmmn/cm/cm01/     cm01_001_t 사용자 관리 (관리자: 등록·수정·사용중지·잠금 해제·비밀번호 초기화) · cm01_002_t 접속기록 조회
 │     ├ cmmn/com/         /com/com/selectComCode.do, /com/com/selectList.do (SQL_ID 화이트리스트: PopMapper만)
 │     ├ ins/cmmn/         SagoSangtae(상태 전이 표), InsComDAO(상태 이력·계약·코드), uisim/ (Gate 1 룰 엔진)
 │     ├ ins/sg/sg01/      sg01_001_t 사고 접수·배정 (Controller / Service / ServiceImpl / DAO)
@@ -260,7 +262,7 @@ claimgate/
    ├ pop/sajeongsa_p.xfdl            손해사정사 검색 팝업
    ├ pop/aigeomto_p.xfdl             AI 심사 보조 팝업 (심사 등록의 "✦ AI 심사 보조" 버튼)
    ├ pop/pwchg_p.xfdl                비밀번호 변경 팝업 (상단 버튼 / 임시 비밀번호 로그인 시 강제)
-   └ cmmn/cm/cm01/cm01_001_t.xfdl    사용자 관리 (서비스 prefix `cmmn::`)
+   └ cmmn/cm/cm01/cm01_001_t.xfdl    사용자 관리 (서비스 prefix `cmmn::`) · cm01_002_t.xfdl 접속기록 조회
 ```
 
 서비스 prefix: `frame::` `ins::`(하위폴더 포함) `pop::` `cmmn::`(공통 업무 화면) `svcurl::`(=`http://localhost:8080/cg/`). 메뉴의 FORM_URL은 `ins::sg/sg01/sg01_001_t.xfdl` 형식.
@@ -305,7 +307,7 @@ claimgate/
 ### 테스트
 - 통합 테스트는 `NxTestSupport` 상속: 실제 `context-*.xml` + `dispatcher-servlet.xml` + H2, **테스트마다 DB 재생성**, 테스트 메서드에 `@Transactional` 금지 (서비스 롤백을 실제로 검증하기 위함)
 - 넥사크로와 같은 XML을 `nxParams()/nxDataset()`으로 만들어 MockMvc로 호출. 로그인은 세션을 재발급하므로 `login()`이 돌려주는 세션을 사용
-- 현재 **190개 전부 통과**. 테스트는 `ai.provider=fake`(pom surefire systemProperty) → 실제 AI 호출·비용 없음 (Gate 2 동시성 테스트는 10회 반복 포함)
+- 현재 **201개 전부 통과**. 테스트는 `ai.provider=fake`(pom surefire systemProperty) → 실제 AI 호출·비용 없음 (Gate 2 동시성 테스트는 10회 반복 포함)
 
 ### Git
 - 커밋 메시지 한글, 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -333,13 +335,14 @@ claimgate/
 | **AI 심사 보조 (ss01_001_t + aigeomto_p)** | 사정사가 버튼 → 서버가 사고·계약·Gate 1 근거를 모아 **이름·연락처·주민번호·계좌 마스킹** → Claude(구조화 출력: 요약/확인 필요 사항+원문 인용/추가 서류/질문/의견 초안) → **인용을 원문과 대조해 N이면 ⚠ 표시** → `SS_AI_GEOMTO_M/D`에 저장(실패·거절도 기록, 모델·프롬프트 버전·토큰·시간). 같은 입력 해시면 재호출 안 함, 일일 한도 50, **AI 호출 중 DB 커넥션 미점유**(request* AOP 제외 + 저장만 TransactionTemplate). 의견 초안은 "가져가기" 후 사람이 저장해야 반영 | 단위 10 + 통합 14 (트랜잭션 미점유 테스트는 설정을 빼면 실패하는 것까지 확인) + Oracle에서 키 없는 상태 실호출(실패 결과로 기록) + HTML5 화면 + **실제 Claude 호출 확인** (2026-12-11: 22초, 입력 2,814/출력 2,185 토큰 ≈ $0.055, 심어 둔 모순 3개 + 심지 않은 모순 1개(접수일 뒤의 수술) 발견, 인용 5개 모두 원문 확인 Y, 이름 [피보험자]로 전송, 재요청은 캐시 0.1초) |
 | **jg01_001_t 지급 현황·대사 + 일일 배치** | ① 은행 전송(01→02, 전송일=대사 기준일) ② 모의 은행(시연용) ③ 대사: 기준일의 지급지시 ↔ 은행 결과 → 일치/금액불일치/은행결과누락/지급지시누락/은행처리실패/은행중복처리. **일치만 지급완료(03)+사고 60 확정**, 실패는 09, 나머지는 상태 그대로. 같은 날짜 재실행 = 같은 결과(`JG_DAESA_M` 행 잠금으로 직렬화, 결과 지우고 다시 씀, 실행 횟수 기록). 부분 확정 금지(이상 데이터면 기준일 전체 롤백). 배치는 같은 서비스를 `BATCH` 사용자로 호출. 실행은 관리자만 | 단위 8 + 통합 20(동시 재실행 10회 반복) + **Oracle 동시 10요청×3회** + HTML5(cgui)+Chrome (관리자 실행·팀장 조회 전용) |
 | **사용자 관리·비밀번호 (cm01_001_t + pwchg_p)** (2026-12-12) | 관리자 계정 발급(임시 비밀번호 1회 표시, SecureRandom 12자) → 첫 로그인 변경 강제(**서버 인터셉터가 변경 URL 외 차단**). 수정·사용중지(삭제 없음)·잠금 해제·초기화. 본인 권한 변경/사용중지 금지, 02·03 팀 필수, 진행 중 담당 사고 있으면 권한·팀 변경/사용중지 금지. `CM_USER_M.VERSION_NO`를 세션에 보관 → 인터셉터가 요청마다 비교해 **계정 변경 시 열린 세션 즉시 종료**. 본인 변경은 현재 비밀번호 확인(실패도 5회 잠금에 누적), 변경 시 다른 세션 종료 | 단위 11 + 통합 16 + Oracle 마이그레이션 실행 + HTML5(cgui)+Chrome: 등록→임시 비밀번호 로그인→강제 팝업→약한 비밀번호 거절→변경 / 강제 팝업 닫으면 로그아웃 (시험 계정 T9001은 삭제함) |
+| **접속기록·로그인 이력 (cm01_002_t)** (2026-12-12) | 업무 화면 URL마다 `CM_JEOPSOK_LOG_H`: 사번·화면·수행(R/W/A, 메서드명 규칙)·조건(비밀번호 제외, 이름·연락처·SEARCH 마스킹)·정보주체(SAGO_NO·USER_NO 최대 20 + 외 N건)·응답 건수·결과·IP·ms. 권한 차단은 `-403`(기록 전용). 로그인 `CM_LOGIN_H` S/F/L/O(없는 사번도, 로그인 이력 저장 실패 시 로그인 실패). 로그인 응답에 PREV_LOGIN_DT/IP·FAIL_SINCE_CNT → 홈 표시. 조회 화면: 점검 사유(차단·대량 100건↑·07시 전/22시 후·잠김·없는 사번), 92일·1000건, 수정·삭제 기능 없음 | 통합 11 + Oracle 마이그레이션 + HTML5(cgui)+Chrome (홈 '실패 2회' 경고, 접속기록·로그인 이력 화면). 시연 중 남은 Oracle 로그 행은 설계상 지우지 않음 |
 | **ss01_002_t 결재 화면** | 목록·심사 내용·Gate 1 근거·결재 입력, 멱등키(행 선택 시 생성·재시도 시 재사용·성공 시 폐기), 비활성 버튼 회색 | **HTML5(cgui)+Chrome에서 확인** (2026-12-11): 필수 검증 → 승인(지급번호 안내) → 재조회 / "응답 유실 후 재클릭" 재현 시 REPLAY 안내·중복 지급 없음 |
 
 ### ⏳ 다음 할 일 (우선순위 순)
 
 > 기능 구현(MVP)은 **전부 끝남**: 접수·배정 → 심사(+AI) → 결재(Gate 2) → 지급·대사(배치). 남은 건 검증·제출 정리·확장.
 
-1. **사용자 최종 테스트** (진행 중일 수 있음) — 순서: 자동 테스트 190 → `04`(·`05`) 초기화 → README "10분 따라 하기" 11단계 → 예외 확인(고위험 사유 없이 승인 / 반려 사유 없음 / 자기부담>손해 / 한도 초과 / 상품≠사고유형 / 타인·타팀 건 안 보임 / 5회 잠금 / 낙관적 락) → `SELECT SAGO_NO, COUNT(*) FROM JG_JIGEUP_M GROUP BY SAGO_NO HAVING COUNT(*) > 1` 0행. **새 세션은 먼저 사용자에게 결과(막힌 단계·메시지)를 물어볼 것**
+1. **사용자 최종 테스트** (진행 중일 수 있음) — 순서: 자동 테스트 201 → `04`(·`05`) 초기화 → README "10분 따라 하기" 11단계 → 예외 확인(고위험 사유 없이 승인 / 반려 사유 없음 / 자기부담>손해 / 한도 초과 / 상품≠사고유형 / 타인·타팀 건 안 보임 / 5회 잠금 / 낙관적 락) → `SELECT SAGO_NO, COUNT(*) FROM JG_JIGEUP_M GROUP BY SAGO_NO HAVING COUNT(*) > 1` 0행. **새 세션은 먼저 사용자에게 결과(막힌 단계·메시지)를 물어볼 것**
 2. **제출용 정리 (12/17까지)**
    - ✅ README 사용 설명서 (누구를 위한·기능·상태표·실행·역할별 사용법·10분 따라 하기·시연 데이터/SQL 팁·문제 해결·핵심 설계)
    - ⬜ **화면 캡처**: 사용자가 런타임에서 촬영 → `docs/img/` → README에 삽입 (추천 4장: 사고 목록 의심등급 색 / AI 팝업 / 고위험 결재 / 대사 결과)
@@ -411,7 +414,7 @@ claimgate/
 
 ### 지금 상태 (새 세션 시작 시 확인할 것)
 - git: main, 작업 트리 깨끗, 원격과 같음 (이 메모 커밋 포함)
-- 테스트: **190개 전부 통과** (`ai.provider=fake`)
+- 테스트: **201개 전부 통과** (`ai.provider=fake`)
 - **Tomcat**: 이 세션에서 Claude가 백그라운드로 띄운 것 → **세션 종료와 함께 꺼짐**. 새 세션/사용자는 `C:\JSP\apache-tomcat-9.0.125\bin\startup.bat`로 다시 켤 것 (8080이 이미 잡혀 있으면 기존 것 확인 후)
 - `setenv.bat`: `JAVA_HOME`, `CG_DB_PASSWORD`, **`ANTHROPIC_API_KEY`(사용자가 직접 넣음)** — 값은 절대 출력·커밋하지 않기. 키 형식만 확인하려면 값을 찍지 말고 접두사·길이만
 - Oracle: 01·02·04·05 + AI DDL 모두 반영됨. 사용자가 최종 테스트 중이라 사고 상태는 바뀌었을 수 있음 → 2장 SQL로 조회해서 판단, 되돌리기는 2-2장 표

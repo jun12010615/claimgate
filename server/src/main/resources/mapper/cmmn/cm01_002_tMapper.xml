@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 화면명   : cm01_002_t 접속기록 조회 (시스템관리 > 접속기록 조회, 관리자 전용)
+ * 작성자   : 강준일
+ * 작성일   : 2026.12.12
+ * 점검 사유(JEOMGEOM_SAYU)를 SQL에서 붙여, "점검 대상만" 조건으로 바로 거를 수 있게 한다.
+ *   업무시간 외 = 07시 이전·22시 이후 / 대량 조회 = 응답 #{DAERYANG_CNT}건 이상 / -403 = 권한 없는 화면 접근
+ * 이 화면 자체의 조회도 접속기록에 남는다 (관리자도 기록 대상).
+-->
+<mapper namespace="cm01_002_tMapper">
+
+	<!-- 로그인 이력 -->
+	<select id="selectLogin" parameterType="HashMap" resultType="HashMap">
+		SELECT *
+		  FROM (SELECT H.LOGIN_SEQ
+		             , TO_CHAR(H.LOGIN_DT, 'YYYYMMDDHH24MISS')       AS LOGIN_DT
+		             , H.USER_NO
+		             , U.USER_NM
+		             , H.RSLT_CD
+		             , H.CLIENT_IP
+		             , H.USER_AGENT
+		             , SUBSTR(   CASE WHEN H.RSLT_CD = 'L'              THEN ' · 계정 잠김'      END
+		                    || CASE WHEN U.USER_NO IS NULL            THEN ' · 없는 사번으로 시도' END
+		                    || CASE WHEN H.RSLT_CD = 'S'
+		                             AND (TO_CHAR(H.LOGIN_DT, 'HH24') <![CDATA[<]]> '07'
+		                               OR TO_CHAR(H.LOGIN_DT, 'HH24') <![CDATA[>=]]> '22') THEN ' · 업무시간 외 로그인' END
+		                   , 4)                                       AS JEOMGEOM_SAYU
+		          FROM CM_LOGIN_H H
+		          LEFT OUTER JOIN CM_USER_M U
+		            ON U.USER_NO = H.USER_NO
+		         WHERE H.LOGIN_DT <![CDATA[>=]]> TO_DATE(#{FROM_DT}, 'YYYYMMDD')
+		           AND H.LOGIN_DT <![CDATA[<]]>  TO_DATE(#{TO_DT_NEXT}, 'YYYYMMDD')
+		<if test='USER_NO != null and USER_NO != ""'>
+		           AND H.USER_NO LIKE UPPER(#{USER_NO}) || '%'
+		</if>
+		<if test='RSLT_CD != null and RSLT_CD != ""'>
+		           AND H.RSLT_CD = #{RSLT_CD}
+		</if>
+		       ) T
+		<if test='JEOMGEOM_YN == "Y"'>
+		 WHERE T.JEOMGEOM_SAYU IS NOT NULL
+		</if>
+		 ORDER BY T.LOGIN_SEQ DESC
+		 FETCH FIRST 1000 ROWS ONLY
+	</select>
+
+	<!-- 개인정보 접속기록 -->
+	<select id="selectJeopsok" parameterType="HashMap" resultType="HashMap">
+		SELECT *
+		  FROM (SELECT L.LOG_SEQ
+		             , TO_CHAR(L.JEOPSOK_DT, 'YYYYMMDDHH24MISS')     AS JEOPSOK_DT
+		             , L.USER_NO
+		             , U.USER_NM
+		             , L.PGM_ID
+		             , M.MENU_NM                                      AS PGM_NM
+		             , L.REQ_URL
+		             , L.SUHAENG_GB
+		             , L.JOHOE_JOGEON
+		             , L.DAESANG_INFO
+		             , L.RSLT_CNT
+		             , L.RSLT_CD
+		             , L.CLIENT_IP
+		             , L.CHURI_MS
+		             , SUBSTR(   CASE WHEN L.RSLT_CD = -403                       THEN ' · 권한 없는 화면 접근' END
+		                    || CASE WHEN L.RSLT_CNT <![CDATA[>=]]> #{DAERYANG_CNT} THEN ' · 대량 조회'        END
+		                    || CASE WHEN TO_CHAR(L.JEOPSOK_DT, 'HH24') <![CDATA[<]]> '07'
+		                              OR TO_CHAR(L.JEOPSOK_DT, 'HH24') <![CDATA[>=]]> '22' THEN ' · 업무시간 외'   END
+		                   , 4)                                       AS JEOMGEOM_SAYU
+		          FROM CM_JEOPSOK_LOG_H L
+		          LEFT OUTER JOIN CM_USER_M U
+		            ON U.USER_NO = L.USER_NO
+		          LEFT OUTER JOIN CM_MENU_M M
+		            ON M.PGM_ID = L.PGM_ID
+		         WHERE L.JEOPSOK_DT <![CDATA[>=]]> TO_DATE(#{FROM_DT}, 'YYYYMMDD')
+		           AND L.JEOPSOK_DT <![CDATA[<]]>  TO_DATE(#{TO_DT_NEXT}, 'YYYYMMDD')
+		<if test='USER_NO != null and USER_NO != ""'>
+		           AND L.USER_NO LIKE UPPER(#{USER_NO}) || '%'
+		</if>
+		<if test='PGM_ID != null and PGM_ID != ""'>
+		           AND L.PGM_ID = #{PGM_ID}
+		</if>
+		<if test='SUHAENG_GB != null and SUHAENG_GB != ""'>
+		           AND L.SUHAENG_GB = #{SUHAENG_GB}
+		</if>
+		<if test='DAESANG != null and DAESANG != ""'>
+		           AND L.DAESANG_INFO LIKE '%' || #{DAESANG} || '%'
+		</if>
+		       ) T
+		<if test='JEOMGEOM_YN == "Y"'>
+		 WHERE T.JEOMGEOM_SAYU IS NOT NULL
+		</if>
+		 ORDER BY T.LOG_SEQ DESC
+		 FETCH FIRST 1000 ROWS ONLY
+	</select>
+
+	<!-- 화면 콤보 (메뉴에 등록된 화면) -->
+	<select id="selectPgmCbo" parameterType="HashMap" resultType="HashMap">
+		SELECT PGM_ID  AS COM_CD
+		     , MENU_NM AS CD_NM
+		  FROM CM_MENU_M
+		 WHERE PGM_ID IS NOT NULL
+		 ORDER BY MENU_ID
+	</select>
+
+</mapper>

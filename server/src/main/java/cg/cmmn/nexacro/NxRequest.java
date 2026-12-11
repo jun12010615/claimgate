@@ -11,6 +11,7 @@ import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
 
+import cg.cmmn.log.AccessLogContext;
 import cg.cmmn.session.SessionUser;
 import cg.cmmn.session.SessionUtil;
 
@@ -53,6 +54,7 @@ public class NxRequest {
 		try (InputStream in = new LimitedInputStream(request.getInputStream(), MAX_BODY_BYTES)) {
 			this.data = NxXmlReader.read(in);
 		}
+		AccessLogContext.request(request, this.data);   // 접속기록용 (요청 조건·정보주체)
 	}
 
 	/** 테스트·내부용 */

@@ -1,5 +1,6 @@
 package cg.cmmn.nexacro;
 
+import cg.cmmn.log.AccessLogContext;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -119,6 +120,7 @@ public class NxResponse {
 	}
 
 	private static void write(HttpServletResponse response, NxPlatformData pd) throws IOException {
+		AccessLogContext.response(pd);   // 접속기록용 (결과 코드·건수·정보주체)
 		response.setStatus(HttpServletResponse.SC_OK);   // 넥사크로는 HTTP 200 + ErrorCode로 판단
 		response.setContentType("text/xml; charset=UTF-8");
 		response.setHeader("Cache-Control", "no-store");

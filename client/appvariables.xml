@@ -8,6 +8,9 @@
         <Column id="GWONHAN_CD" type="STRING" size="2"/>
         <Column id="TEAM_CD" type="STRING" size="10"/>
         <Column id="PW_CHG_REQ_YN" type="STRING" size="1"/>
+        <Column id="PREV_LOGIN_DT" type="STRING" size="14"/>
+        <Column id="PREV_LOGIN_IP" type="STRING" size="45"/>
+        <Column id="FAIL_SINCE_CNT" type="BIGDECIMAL" size="5"/>
       </ColumnInfo>
     </Dataset>
     <Dataset id="gdsMenu">

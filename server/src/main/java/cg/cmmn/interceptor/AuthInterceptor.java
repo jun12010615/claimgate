@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import cg.cmmn.log.AccessLogContext;
 import cg.cmmn.login.service.LoginService;
 import cg.cmmn.nexacro.NxErrorCode;
 import cg.cmmn.nexacro.NxResponse;
@@ -77,6 +78,7 @@ public class AuthInterceptor implements HandlerInterceptor {
 		Matcher m = PGM_URL.matcher(path);
 		if (m.matches() && !loginService.hasPgmAuth(m.group(1), user.gwonhanCd())) {
 			LOGGER.warn("화면 권한 없는 호출 차단: user={}, url={}", user.userNo(), path);
+			AccessLogContext.blocked(request);
 			NxResponse.sendError(response, NxErrorCode.BIZ_ERROR, "해당 화면을 사용할 권한이 없습니다.");
 			return false;
 		}

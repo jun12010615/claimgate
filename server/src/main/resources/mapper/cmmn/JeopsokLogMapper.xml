@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+ * 개인정보 접속기록 / 로그인 이력 (기록 전용)
+ * 이 두 테이블에는 INSERT·SELECT만 있다. UPDATE·DELETE SQL을 만들지 않는다 (위·변조 방지).
+-->
+<mapper namespace="JeopsokLogMapper">
+
+	<!-- 개인정보 접속기록 -->
+	<insert id="insertJeopsokLog" parameterType="HashMap">
+		INSERT INTO CM_JEOPSOK_LOG_H (
+		       LOG_SEQ
+		     , USER_NO
+		     , PGM_ID
+		     , REQ_URL
+		     , SUHAENG_GB
+		     , JOHOE_JOGEON
+		     , DAESANG_INFO
+		     , RSLT_CNT
+		     , RSLT_CD
+		     , CLIENT_IP
+		     , CHURI_MS
+		     , JEOPSOK_DT
+		) VALUES (
+		       SQ_CM_JEOPSOK_LOG.NEXTVAL
+		     , #{USER_NO}
+		     , #{PGM_ID, jdbcType=VARCHAR}
+		     , #{REQ_URL}
+		     , #{SUHAENG_GB, jdbcType=VARCHAR}
+		     , #{JOHOE_JOGEON, jdbcType=VARCHAR}
+		     , #{DAESANG_INFO, jdbcType=VARCHAR}
+		     , #{RSLT_CNT, jdbcType=NUMERIC}
+		     , #{RSLT_CD, jdbcType=NUMERIC}
+		     , #{CLIENT_IP, jdbcType=VARCHAR}
+		     , #{CHURI_MS, jdbcType=NUMERIC}
+		     , SYSDATE
+		)
+	</insert>
+
+	<!-- 로그인 이력 -->
+	<insert id="insertLoginHist" parameterType="HashMap">
+		INSERT INTO CM_LOGIN_H (
+		       LOGIN_SEQ
+		     , USER_NO
+		     , RSLT_CD
+		     , CLIENT_IP
+		     , USER_AGENT
+		     , LOGIN_DT
+		) VALUES (
+		       SQ_CM_LOGIN_H.NEXTVAL
+		     , #{USER_NO}
+		     , #{RSLT_CD}
+		     , #{CLIENT_IP, jdbcType=VARCHAR}
+		     , #{USER_AGENT, jdbcType=VARCHAR}
+		     , SYSDATE
+		)
+	</insert>
+
+	<!-- 직전 로그인 성공 + 그 뒤 실패 횟수 (이번 로그인 기록 전에 조회 → 로그인 직후 본인에게 보여 줌) -->
+	<select id="selectLastLogin" parameterType="HashMap" resultType="HashMap">
+		SELECT (SELECT TO_CHAR(H.LOGIN_DT, 'YYYYMMDDHH24MISS')
+		          FROM CM_LOGIN_H H
+		         WHERE H.LOGIN_SEQ = X.LAST_SEQ)          AS PREV_LOGIN_DT
+		     , (SELECT H.CLIENT_IP
+		          FROM CM_LOGIN_H H
+		         WHERE H.LOGIN_SEQ = X.LAST_SEQ)          AS PREV_LOGIN_IP
+		     , (SELECT COUNT(*)
+		          FROM CM_LOGIN_H F
+		         WHERE F.USER_NO   = #{USER_NO}
+		           AND F.RSLT_CD  IN ('F', 'L')
+		           AND F.LOGIN_SEQ > NVL(X.LAST_SEQ, 0))  AS FAIL_SINCE_CNT
+		  FROM (SELECT MAX(S.LOGIN_SEQ) AS LAST_SEQ
+		          FROM CM_LOGIN_H S
+		         WHERE S.USER_NO = #{USER_NO}
+		           AND S.RSLT_CD = 'S') X
+	</select>
+
+</mapper>

@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <FDL version="2.1">
-  <Form id="frameHome" width="1146" height="664" titletext="홈" background="#ffffff">
+  <Form id="frameHome" width="1146" height="664" titletext="홈" background="#ffffff" onload="form_onload">
     <Layouts>
       <Layout width="1146" height="664" screenid="Desktop_screen">
         <Static id="staTitle" taborder="0" text="ClaimGate" left="48" top="44" width="600" height="44" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
@@ -22,7 +22,62 @@
           </Layouts>
         </Div>
         <Static id="staGuide" taborder="4" text="왼쪽 메뉴에서 업무를 선택하세요." left="48" top="408" width="600" height="28" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Static id="staLastLogin" taborder="5" text="" left="48" top="444" width="900" height="32" padding="0px 12px" borderRadius="4px" font="normal 13px/normal &quot;Malgun Gothic&quot;" visible="false"/>
       </Layout>
     </Layouts>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : frameHome
+ * 화면설명    : 홈 (Gate 소개 + 지난 로그인 정보)
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ ******************************************************************************/
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.fnShowLastLogin();
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : 지난 로그인 일시·IP와 그 뒤 실패 횟수 표시 (frameLogin에서도 호출)
+ *            본인이 하지 않은 로그인 시도를 사용자가 직접 알아챌 수 있게 한다
+ * Parameter :
+ */
+this.fnShowLastLogin = function() {
+	var objUser = nexacro.getApplication().gdsUserInfo;
+	if (objUser.getRowCount() == 0) {
+		this.staLastLogin.set_visible(false);
+		return;
+	}
+	var sDt   = this.gfnNvl(objUser.getColumn(0, "PREV_LOGIN_DT"), "");
+	var nFail = Number(this.gfnNvl(objUser.getColumn(0, "FAIL_SINCE_CNT"), 0));
+	var sText = "";
+
+	if (sDt == "") {
+		sText = "처음 로그인하셨습니다.";
+	} else {
+		sText = "지난 로그인 : " + sDt.substr(0, 4) + "-" + sDt.substr(4, 2) + "-" + sDt.substr(6, 2)
+		      + " " + sDt.substr(8, 2) + ":" + sDt.substr(10, 2)
+		      + "  (" + this.gfnNvl(objUser.getColumn(0, "PREV_LOGIN_IP"), "-") + ")";
+	}
+	if (nFail > 0) {
+		sText += "     ⚠ 그 뒤 로그인 실패 " + nFail + "회 — 본인이 아니라면 비밀번호를 바꾸고 관리자에게 알려 주세요.";
+		this.staLastLogin.set_background("#fde2e0");
+		this.staLastLogin.set_color("#b3261e");
+	} else {
+		this.staLastLogin.set_background("#f3f5f9");
+		this.staLastLogin.set_color("#5b6b82");
+	}
+	this.staLastLogin.set_text(sText);
+	this.staLastLogin.set_visible(true);
+};
+]]></Script>
   </Form>
 </FDL>

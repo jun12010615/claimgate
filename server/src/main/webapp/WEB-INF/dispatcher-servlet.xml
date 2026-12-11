@@ -15,8 +15,13 @@
 
 	<mvc:annotation-driven/>
 
-	<!-- 세션 + 화면 권한 확인 (로그인 제외 전부) -->
 	<mvc:interceptors>
+		<!-- 개인정보 접속기록: 반드시 AuthInterceptor보다 먼저 (권한 없어 차단된 시도도 afterCompletion에서 기록되도록) -->
+		<mvc:interceptor>
+			<mvc:mapping path="/**/*.do"/>
+			<bean class="cg.cmmn.interceptor.JeopsokLogInterceptor"/>
+		</mvc:interceptor>
+		<!-- 세션 + 계정 유효성 + 화면 권한 확인 (로그인 제외 전부) -->
 		<mvc:interceptor>
 			<mvc:mapping path="/**/*.do"/>
 			<mvc:exclude-mapping path="/login/login.do"/>
