@@ -261,15 +261,14 @@ claimgate/
 | 넥사크로 프레임 | 로그인 · 상단 · 좌측 메뉴 트리 · 홈(Gate 소개) | **Studio에서 로그인·메뉴·로그아웃 확인 완료** |
 | sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | **런타임에서 조회·신규 접수 저장·배정(팝업) 확인 완료** (2026-12-11) |
 | **Gate 2 결재·지급 서버 (ss01_002_t)** | 결재 목록(팀장=자기 팀), 승인(지급 50+지급지시 / 부지급 80), 반려(30, 사유 필수). 멱등키 재요청 시 처음 결과 반환, 사고 행 FOR UPDATE로 결재 직렬화, 금액은 DB 심사 결과, 4-eyes, 고위험 확인 사유 필수, 계좌 검증 | 통합 13 (동시성 2개는 10회 반복) + **Oracle 실서버에서 동시 10요청 × 3회 × 2시나리오 확인** |
+| **ss01_002_t 결재 화면** | 목록·심사 내용·Gate 1 근거·결재 입력, 멱등키(행 선택 시 생성·재시도 시 재사용·성공 시 폐기), 비활성 버튼 회색 | **HTML5(cgui)+Chrome에서 확인** (2026-12-11): 필수 검증 → 승인(지급번호 안내) → 재조회 / "응답 유실 후 재클릭" 재현 시 REPLAY 안내·중복 지급 없음 |
 
 ### ⏳ 다음 할 일 (우선순위 순)
 
 1. ~~sg01_001_t / sajeongsa_p Studio 확인~~ ✅
 2. ~~Gate 2 지급 엔진 서버~~ ✅ (`saveApprove.do` / `saveReject.do` / `selectMain.do`)
-2-1. **ss01_002_t 결재 화면 (넥사크로)** — 목록(결재요청 우선, 의심점수순) + 심사 내용·Gate 1 근거 표시 + 승인/반려 버튼
-   - 승인: 고위험이면 확인 사유 입력 필수(화면에서도 막고 서버도 막음), 지급 계좌(은행 콤보 CM030, 계좌, 예금주)
-   - **멱등키 생성 규칙**: 승인 영역을 열 때(행 선택 시) `"AP-" + SAGO_NO + "-" + 시각 + 난수`로 한 번 만들고, **응답을 못 받아 재시도할 때는 같은 키 재사용**, 성공 응답을 받으면 폐기. 결과 `REPLAY_YN=Y`면 "이미 처리된 요청입니다(지급번호 …)" 안내
-   - 처리 후 재조회. 샘플 결재 대상: `SG2026120500005` (심사자 A0002, T1팀 → M0001/M0002가 결재 가능)
+2-1. ~~ss01_002_t 결재 화면~~ ✅ (HTML5로 확인. 넥사크로 런타임(Studio Launch)에서도 한 번 눌러볼 것 · 고위험(H) 결재 대상 샘플은 아직 없음 → ss01_001_t 만들면 화면으로 확인)
+   - 멱등키 규칙: 행 선택 시 `"AP-" + SAGO_NO + "-" + 시각 + 난수` 생성 → 실패·무응답 재시도는 같은 키 → 성공 시 폐기. 샘플 결재 대상 `SG2026120500005` (M0001/M0002)
 3. **ss01_001_t 심사 등록 (서버+화면)** — 손해사정사가 자기 배정 건만: 20→30 심사 시작, 손해액·자기부담금 입력(지급예정액은 서버 계산), 30→40 결재요청
 4. **jg01_001_t 지급 현황·대사 + 일일 대사 배치** — 모의 은행 결과(`JG_EUNHAENG_RSLT_M`) 적재 → 지급지시와 비교 → `JG_DAESA_H`(일치/금액불일치/은행결과누락/지급지시누락). Spring `@Scheduled` 또는 eGov 배치
 5. **제출용 정리 (12/17까지)** — README 완성(아키텍처 그림, ERD 이미지, 화면 캡처, 설계 이유), docs 갱신
@@ -300,6 +299,9 @@ claimgate/
 | Git Bash에서 curl로 한글 파라미터 전송 시 서버 "요청 형식 오류" | 터미널 인코딩이 UTF-8이 아니라 XML이 깨짐 → 수동 호출은 영문 값으로 (서버 문제 아님) |
 | Oracle 실서버로 결재 시험 후 샘플 데이터 복구 | `DELETE FROM JG_JIGEUP_M WHERE SAGO_NO='SG2026120500005'; DELETE FROM SS_SANGTAE_H WHERE SAGO_NO='SG2026120500005' AND HIST_SEQ > 4; UPDATE SG_SAGO_M SET SANGTAE_CD='40', VERSION_NO=0 WHERE SAGO_NO='SG2026120500005'; UPDATE SS_SIMSA_M SET GYEOLJAE_ID=NULL, GYEOLJAE_DT=NULL, UISIM_HWAGIN_SAYU=NULL WHERE SAGO_NO='SG2026120500005'; COMMIT;` |
 | 런타임에서 새 화면이 빈 화면 (서버 호출도 없음) | 예전에 띄운 `nexacro.exe`를 닫지 않고 재로그인만 함 → **런타임 창을 완전히 닫고 Generate 후 다시 Launch**. 새 파일(특히 새 폴더)은 Generate 대상인지 확인 (outputs에 `.xfdl.js`가 있어야 함) |
+| **저장 후 재조회해도 옛 목록 (서버 호출 없이 즉시 "성공")** | TypeDefinition의 데이터 Service(`svcurl`)에 `cachelevel`을 안 적으면 **`session`** → 같은 URL 조회 응답을 캐시해서 재사용. **`cachelevel="none"`** 필수 (2026-12-11 수정, 모든 화면 해당). 확인법: 콘솔 `[gfnCallback]` elapse가 수 ms인데 Tomcat access log에 요청이 없음 |
+| 버튼을 비활성으로 했는데 활성처럼 보임 | xfdl에서 `background`를 직접 지정하면 disabled 스타일이 안 먹음 → `set_background()`로 같이 바꾸거나 xcss 클래스 사용 |
+| HTML5에서 `this.alert/confirm` | 브라우저 대화상자로 뜸 → Claude in Chrome 자동화가 멈춤. 시험 시 페이지에서 `nexacro.Form.prototype.alert/confirm`을 console 로그로 바꿔 끼우고 진행 |
 | 그리드 셀 `background`/`color`에 `expr:`이 안 먹음 (v24) | 스타일 속성은 expr 미지원 → `displaytype="decoratetext"` + `text="expr:comp.parent.fnXxx(currow)"`로 `<fc v='#색'><b v='true'>` 태그 반환 (예: `sg01_001_t.fnGradeText`). 배경색이 꼭 필요하면 xcss 클래스 + `cssclass="expr:..."` |
 
 ### 화면 디버깅 방법 (런타임은 콘솔을 볼 수 없음)
@@ -309,11 +311,13 @@ claimgate/
 
 ---
 
-## 7. 마지막 세션 메모 (2026-12-11 저녁)
-- `client/ins/ss/ss01/ss01_002_t.xfdl` 결재 화면 **작성 완료, XML·JS 문법 검사만 통과 → Studio Generate 후 런타임 확인 필요**
-  - 시나리오: M0001 로그인 → 심사 결재 → SG2026120500005 선택 → 은행·계좌·예금주 입력 → 승인(지급) → 지급번호 안내 → 재조회 시 상태 "지급대기"
-  - 확인 후 Oracle 샘플 복구 SQL은 6장 표 참고
-- CLI Generate 도구 발견 (브라우저 검증용, Studio 없이 생성):
-  `C:\Program Files\TOBESOFT\Nexacro N\Tools\nexacrodeploy.exe -P client\ClaimGate.xprj -O <출력폴더> -B "C:\Program Files (x86)\TOBESOFT\Nexacro N\SDK\24.0.0\nexacrolib" -GENERATERULE "C:\Program Files (x86)\TOBESOFT\Nexacro N\SDK\24.0.0\generate"`
-  → 출력 폴더를 Tomcat `webapps\cgui`로 복사해 `http://localhost:8080/cgui/index.html`에서 확인 (아직 실제로 돌려보진 않음)
-- 그다음: ss01_001_t 심사 등록(서버+화면) → 대사 배치 → README·ERD·스크린샷 (12/17)
+## 7. 마지막 세션 메모 (2026-12-11 밤)
+- ss01_002_t 결재 화면 **브라우저(HTML5) 시나리오 확인 완료** → 5장 표 참고. 시험 후 Oracle 샘플(`SG2026120500005`)은 40/버전 0으로 복구해 둠
+- **공통 버그 수정**: `typedefinition.xml` `svcurl` 서비스 `cachelevel="none"` (재조회가 캐시 응답을 받던 문제. sg01_001_t 저장 후 재조회도 같은 원인이었을 것)
+- CLI Generate (Studio 없이, 브라우저 검증용) — **PowerShell에서 실행** (Git Bash는 인자가 깨져 도움말만 출력):
+  ```powershell
+  $sdk="C:\Program Files (x86)\TOBESOFT\Nexacro N\SDK\24.0.0"
+  & "C:\Program Files\TOBESOFT\Nexacro N\Tools\nexacrodeploy.exe" -P "C:\Users\user\projects\claimgate\client\ClaimGate.xprj" -O <출력폴더> -B "$sdk\nexacrolib" -GENERATERULE "$sdk\generate" -REGENERATE
+  ```
+  → 출력 폴더를 Tomcat `webapps\cgui`로 통째 복사 → `http://localhost:8080/cgui/index.html`. 1~2초, 51개. 도움말은 CP949(`| iconv -f CP949 -t UTF-8`)
+- 그다음: **ss01_001_t 심사 등록(서버+화면)** → 대사 배치 → README·ERD·스크린샷 (12/17)

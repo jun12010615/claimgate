@@ -95,7 +95,7 @@
               <Edit id="edtYEGEUMJU_NM" taborder="4" left="308" top="40" right="16" height="28" maxlength="16"/>
               <Static id="staGYEJWA_NO" taborder="5" text="계좌번호" left="16" top="74" width="80" height="28"/>
               <Edit id="edtGYEJWA_NO" taborder="6" left="96" top="74" right="16" height="28" maxlength="30" displaynulltext="숫자와 - 만 입력"/>
-              <Static id="staUISIM_HWAGIN_SAYU" taborder="7" text="고위험 확인 사유" left="16" top="108" width="120" height="24"/>
+              <Static id="staUISIM_HWAGIN_SAYU" taborder="7" text="고위험 확인 사유" left="16" top="108" width="200" height="24"/>
               <TextArea id="txaUISIM_HWAGIN_SAYU" taborder="8" left="16" top="132" right="16" height="52" maxlength="333" displaynulltext="고위험 건은 승인 전에 의심 근거를 어떻게 확인했는지 입력"/>
               <Static id="staBANRYEO_SAYU" taborder="9" text="반려 사유" left="16" top="190" width="120" height="24"/>
               <Edit id="edtBANRYEO_SAYU" taborder="10" left="16" top="214" right="200" height="28" maxlength="166" displaynulltext="반려 시 입력"/>
@@ -384,6 +384,11 @@ this.fnSetDetail = function() {
 			this.fv_idemSagoNo = sSagoNo;
 			this.fnClearAppr();
 		}
+	} else {
+		// 선택된 행이 없으면 이전 사고의 계좌·사유가 남지 않게 비운다
+		this.fv_idemKey    = "";
+		this.fv_idemSagoNo = "";
+		this.fnClearAppr();
 	}
 
 	var bCan = this.fv_canGyeoljae && bWait;
@@ -393,9 +398,10 @@ this.fnSetDetail = function() {
 	objG.txaUISIM_HWAGIN_SAYU.set_enable(bCan && bHigh);
 	objG.edtBANRYEO_SAYU.set_enable(bCan);
 	objG.btnApprove.set_enable(bCan);
+	objG.btnApprove.set_background(bCan ? "#1b3a6b" : "#b8c0cc");   // 배경색을 직접 지정해서 비활성이어도 진하게 보임 → 회색으로
 	objG.btnReject.set_enable(bCan);
 	objG.btnApprove.set_text(bJigeup ? "승인(지급)" : "승인(부지급)");
-	objG.staUISIM_HWAGIN_SAYU.set_text(bHigh ? "고위험 확인 사유 *" : "고위험 확인 사유 (고위험 건만)");
+	objG.staUISIM_HWAGIN_SAYU.set_text(bHigh ? "고위험 확인 사유 *" : "고위험 확인 사유");
 	objG.staUISIM_HWAGIN_SAYU.set_color(bHigh ? "#b3261e" : "#7d8aa0");
 
 	this.fnSetUisim(nRow);
