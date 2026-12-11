@@ -11,8 +11,8 @@
 
 | 관문 | 막는 것 | 구현 |
 |---|---|---|
-| **Gate 1** 의심 청구 | 잘못 나가는 돈 (사기·과다 청구) | 룰 엔진(R01 계약 직후 사고 / R02 반복 청구 / R03 고액 청구) → 점수·등급·근거 저장. 고위험(H) 건은 결재 시 확인 사유 필수 (**결재 서버 미구현**) |
-| **Gate 2** 정확히 한 번 | 두 번 나가는 돈 (중복 지급) | 멱등키 UNIQUE + 사고당 지급 1건 UNIQUE + 상태 조건부 UPDATE + 일일 대사 (**미구현, 다음 핵심 작업**) |
+| **Gate 1** 의심 청구 | 잘못 나가는 돈 (사기·과다 청구) | 룰 엔진(R01 계약 직후 사고 / R02 반복 청구 / R03 고액 청구) → 점수·등급·근거 저장. 고위험(H) 건은 결재 시 확인 사유 필수 (결재 화면에서 확인) |
+| **Gate 2** 정확히 한 번 | 두 번 나가는 돈 (중복 지급) | 멱등키 UNIQUE + 사고당 지급 1건 UNIQUE + 상태 조건부 UPDATE + **일일 대사**(지급지시 ↔ 은행 결과, 6가지 판정, 일치만 지급완료 확정) |
 
 업무 흐름: 사고 접수 → 손해사정사 배정 → 심사 → 결재 → 지급 → 대사. 상세 설계는 `docs/설계.md`.
 
@@ -176,6 +176,7 @@ claimgate/
 ├ CLAUDE.md / CLAUDE.local.md(비공개)
 ├ README.md, docs/설계.md            업무 흐름, 상태 전이도, ERD, Gate 1·2 설계
 ├ db/  00_create_user.sql  01_ddl.sql  02_seed.sql   (Oracle과 H2 테스트가 같은 파일 사용)
+│      04_demo_daesa.sql  (Oracle 전용 대사 시연 데이터, 다시 실행하면 초기화)
 ├ server/  (Maven war → cg.war, context /cg)
 │  └ src/main/java/cg/
 │     ├ cmmn/nexacro/     NxXmlReader/Writer, NxRequest/NxResponse, NxDataset, NxErrorCode  ← X-API 대체
@@ -187,7 +188,10 @@ claimgate/
 │     ├ ins/cmmn/         SagoSangtae(상태 전이 표), InsComDAO(상태 이력·계약·코드), uisim/ (Gate 1 룰 엔진)
 │     ├ ins/sg/sg01/      sg01_001_t 사고 접수·배정 (Controller / Service / ServiceImpl / DAO)
 │     ├ ins/ss/ss01/      ss01_001_t 심사 등록 · ss01_002_t 심사 결재 (Gate 2)
-│     └ ins/cmmn/jigeup/  JigeupDAO (지급 지시·멱등키 조회)
+│     ├ ins/cmmn/jigeup/  JigeupDAO (지급 지시·멱등키 조회)
+│     ├ ins/jg/jg01/      jg01_001_t 지급 현황·대사 (DaesaMatcher = DB 없는 순수 판정 로직)
+│     ├ ins/jg/bank/      MockEunhaeng (시연용 모의 은행, bank.mock.enabled)
+│     └ ins/jg/batch/     JigeupDaesaBatch (@Scheduled: 16:00 전송 / 16:10 모의 은행 / 06:00 전날 대사)
 │  └ src/main/resources/  spring/context-*.xml, mybatis/, mapper/{cmmn,ins}/*.xml, log4j2.xml, globals.properties
 │  └ src/test/            NxTestSupport(실제 설정 + H2, 테스트마다 DB 재생성) + 시나리오 테스트
 └ client/  (넥사크로 Studio 프로젝트)
@@ -195,6 +199,7 @@ claimgate/
    ├ frame/  frameLogin / frameTop / frameLeft / frameHome
    ├ ins/sg/sg01/sg01_001_t.xfdl     사고 접수·배정
    ├ ins/ss/ss01/ss01_001_t.xfdl     심사 등록 · ss01_002_t.xfdl 심사 결재
+   ├ ins/jg/jg01/jg01_001_t.xfdl     지급 현황·대사
    └ pop/sajeongsa_p.xfdl            손해사정사 검색 팝업
 ```
 
@@ -240,7 +245,7 @@ claimgate/
 ### 테스트
 - 통합 테스트는 `NxTestSupport` 상속: 실제 `context-*.xml` + `dispatcher-servlet.xml` + H2, **테스트마다 DB 재생성**, 테스트 메서드에 `@Transactional` 금지 (서비스 롤백을 실제로 검증하기 위함)
 - 넥사크로와 같은 XML을 `nxParams()/nxDataset()`으로 만들어 MockMvc로 호출. 로그인은 세션을 재발급하므로 `login()`이 돌려주는 세션을 사용
-- 현재 **114개 전부 통과** (Gate 2 동시성 테스트는 10회 반복 포함)
+- 현재 **142개 전부 통과** (전체 스위트 3회 연속 확인) (Gate 2 동시성 테스트는 10회 반복 포함)
 
 ### Git
 - 커밋 메시지 한글, 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -265,6 +270,7 @@ claimgate/
 | sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | **런타임에서 조회·신규 접수 저장·배정(팝업) 확인 완료** (2026-12-11) |
 | **Gate 2 결재·지급 서버 (ss01_002_t)** | 결재 목록(팀장=자기 팀), 승인(지급 50+지급지시 / 부지급 80), 반려(30, 사유 필수). 멱등키 재요청 시 처음 결과 반환, 사고 행 FOR UPDATE로 결재 직렬화, 금액은 DB 심사 결과, 4-eyes, 고위험 확인 사유 필수, 계좌 검증 | 통합 13 (동시성 2개는 10회 반복) + **Oracle 실서버에서 동시 10요청 × 3회 × 2시나리오 확인** |
 | **ss01_001_t 심사 등록 (서버+화면)** | 사정사 자기 배정 건만(관리자 조회만), 심사 시작 20→30, 저장(30 유지·버전 증가), 저장+결재요청 30→40 한 트랜잭션. **지급예정액은 서버 계산**(지급: 손해−자기부담 / 부지급: 0, 화면은 미리보기만), 자기부담≤손해, 보장한도 이하, 요청 시 결과·의견 필수. 최근 반려 사유 표시 | 통합 15 (전체 흐름 20→30→40→팀장 승인→지급액=심사 금액 포함) + Oracle 실호출 + HTML5(cgui)+Chrome + **넥사크로 런타임에서 20→30→40→승인→지급 전체 흐름 확인** (2026-12-11) |
+| **jg01_001_t 지급 현황·대사 + 일일 배치** | ① 은행 전송(01→02, 전송일=대사 기준일) ② 모의 은행(시연용) ③ 대사: 기준일의 지급지시 ↔ 은행 결과 → 일치/금액불일치/은행결과누락/지급지시누락/은행처리실패/은행중복처리. **일치만 지급완료(03)+사고 60 확정**, 실패는 09, 나머지는 상태 그대로. 같은 날짜 재실행 = 같은 결과(`JG_DAESA_M` 행 잠금으로 직렬화, 결과 지우고 다시 씀, 실행 횟수 기록). 부분 확정 금지(이상 데이터면 기준일 전체 롤백). 배치는 같은 서비스를 `BATCH` 사용자로 호출. 실행은 관리자만 | 단위 8 + 통합 20(동시 재실행 10회 반복) + **Oracle 동시 10요청×3회** + HTML5(cgui)+Chrome (관리자 실행·팀장 조회 전용) |
 | **ss01_002_t 결재 화면** | 목록·심사 내용·Gate 1 근거·결재 입력, 멱등키(행 선택 시 생성·재시도 시 재사용·성공 시 폐기), 비활성 버튼 회색 | **HTML5(cgui)+Chrome에서 확인** (2026-12-11): 필수 검증 → 승인(지급번호 안내) → 재조회 / "응답 유실 후 재클릭" 재현 시 REPLAY 안내·중복 지급 없음 |
 
 ### ⏳ 다음 할 일 (우선순위 순)
@@ -274,7 +280,7 @@ claimgate/
 2-1. ~~ss01_002_t 결재 화면~~ ✅ (HTML5로 확인. 넥사크로 런타임(Studio Launch)에서도 한 번 눌러볼 것 · 고위험(H) 결재 대상 샘플은 아직 없음 → ss01_001_t 만들면 화면으로 확인)
    - 멱등키 규칙: 행 선택 시 `"AP-" + SAGO_NO + "-" + 시각 + 난수` 생성 → 실패·무응답 재시도는 같은 키 → 성공 시 폐기. 샘플 결재 대상 `SG2026120500005` (M0001/M0002)
 3. ~~ss01_001_t 심사 등록~~ ✅ (런타임 확인 완료)
-4. **jg01_001_t 지급 현황·대사 + 일일 대사 배치** — 모의 은행 결과(`JG_EUNHAENG_RSLT_M`) 적재 → 지급지시와 비교 → `JG_DAESA_H`(일치/금액불일치/은행결과누락/지급지시누락). Spring `@Scheduled` 또는 eGov 배치
+4. ~~jg01_001_t 지급 현황·대사 + 일일 대사 배치~~ ✅ (HTML5 확인. **넥사크로 런타임에서 Z0001로 기준일 2026-12-10 대사 실행 한 번 눌러볼 것**)
 5. **제출용 정리 (12/17까지)** — README 완성(아키텍처 그림, ERD 이미지, 화면 캡처, 설계 이유), docs 갱신
 6. 제출 후: 개인정보 접속기록(`CM_JEOPSOK_LOG_H`, 인터셉터 afterCompletion), 엑셀 다운로드, REST 어댑터(같은 Service 재사용), Linux Apache+Tomcat 배포, HTML5 Generate 후 같은 Tomcat(`/cg/ui/`) 배포, **시연 영상(넥사크로 평가판 만료 전)**
 
@@ -308,6 +314,8 @@ claimgate/
 | **저장 후 재조회해도 옛 목록 (서버 호출 없이 즉시 "성공")** | TypeDefinition의 데이터 Service(`svcurl`)에 `cachelevel`을 안 적으면 **`session`** → 같은 URL 조회 응답을 캐시해서 재사용. **`cachelevel="none"`** 필수 (2026-12-11 수정, 모든 화면 해당). 확인법: 콘솔 `[gfnCallback]` elapse가 수 ms인데 Tomcat access log에 요청이 없음 |
 | 버튼을 비활성으로 했는데 활성처럼 보임 | xfdl에서 `background`를 직접 지정하면 disabled 스타일이 안 먹음 → `set_background()`로 같이 바꾸거나 xcss 클래스 사용 |
 | HTML5에서 `this.alert/confirm` | 브라우저 대화상자로 뜸 → Claude in Chrome 자동화가 멈춤. 시험 시 페이지에서 `nexacro.Form.prototype.alert/confirm`을 console 로그로 바꿔 끼우고 진행 |
+| 대사 시연 데이터 초기화 | `sqlplus claimgate/<pw>@localhost:1521/XEPDB1` → `set define off` → `@db/04_demo_daesa.sql` (SG20261206xxxx·기준일 20261210 데이터만 지우고 다시 넣음). Oracle 스키마 재구성 시에도 01·02 다음에 실행 |
+| 서버 응답 변수(`CNT` 등)가 화면에서 안 보임 | 넥사크로는 응답 Parameter를 **폼 변수**에 넣음 → FORM 변수 영역에 `this.CNT = "";` 선언 |
 | 그리드 셀 `background`/`color`에 `expr:`이 안 먹음 (v24) | 스타일 속성은 expr 미지원 → `displaytype="decoratetext"` + `text="expr:comp.parent.fnXxx(currow)"`로 `<fc v='#색'><b v='true'>` 태그 반환 (예: `sg01_001_t.fnGradeText`). 배경색이 꼭 필요하면 xcss 클래스 + `cssclass="expr:..."` |
 
 ### 화면 디버깅 방법 (런타임은 콘솔을 볼 수 없음)
@@ -318,13 +326,15 @@ claimgate/
 ---
 
 ## 7. 마지막 세션 메모 (2026-12-11 밤)
-- **ss01_001_t 심사 등록 완료** (서버+화면, 테스트 114개 통과, Oracle·HTML5·**넥사크로 런타임** 확인). 시험 후 Oracle 샘플 복구해 둠 (`SG2026121100001`은 사용자가 런타임 확인 때 접수한 건, 그대로 둠)
-- ss01_002_t 결재 화면: 브라우저 + **넥사크로 런타임 모두 확인 완료**
-- **공통 버그 수정**: `typedefinition.xml` `svcurl` 서비스 `cachelevel="none"` (재조회가 캐시 응답을 받던 문제)
+- **jg01_001_t 지급 현황·대사 + 일일 배치 완료** (테스트 142개 × 3회 통과, Oracle 스키마 반영·동시 실행 확인, HTML5+Chrome 확인)
+  - Oracle에 반영한 DDL: `JG_JIGEUP_M.YOCHEONG_DT` + 인덱스 2, `JG_EUNHAENG_RSLT_M` 인덱스, `JG_DAESA_M` 신규, `JG_DAESA_H.GEORAE_CNT`, 코드 JG020 05·06 (01_ddl/02_seed와 같은 내용)
+  - 시연 데이터(`db/04_demo_daesa.sql`)는 **대사 전 상태로 적재해 둠** → 화면에서 기준일 2026-12-10 → ③ 대사 실행
+  - 배치 일정은 `globals.properties`의 `batch.*.cron` (`-`면 끔), 모의 은행은 `bank.mock.enabled`
+- 기존 샘플: SG2026120500005는 결재요청(40) 상태 그대로 → 승인 → ① 전송 → ② 모의 은행 → 오늘 날짜 대사로 정상 흐름 시연 가능
 - CLI Generate (Studio 없이, 브라우저 검증용) — **PowerShell에서 실행** (Git Bash는 인자가 깨져 도움말만 출력):
   ```powershell
   $sdk="C:\Program Files (x86)\TOBESOFT\Nexacro N\SDK\24.0.0"
   & "C:\Program Files\TOBESOFT\Nexacro N\Tools\nexacrodeploy.exe" -P "C:\Users\user\projects\claimgate\client\ClaimGate.xprj" -O <출력폴더> -B "$sdk\nexacrolib" -GENERATERULE "$sdk\generate" -REGENERATE
   ```
-  → 출력 폴더를 Tomcat `webapps\cgui`로 통째 복사 → `http://localhost:8080/cgui/index.html`. 1~2초. 도움말은 CP949(`| iconv -f CP949 -t UTF-8`)
-- 그다음: **jg01_001_t 지급 현황·대사 + 일일 대사 배치** → README·ERD·스크린샷 (12/17)
+  → 출력 폴더를 Tomcat `webapps\cgui`로 통째 복사 → `http://localhost:8080/cgui/index.html`. 1~2초
+- 그다음: **제출용 정리 (12/17)** — README(아키텍처 그림, ERD, 화면 캡처, 설계 이유), docs/설계.md 갱신

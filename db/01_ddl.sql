@@ -213,7 +213,8 @@ CREATE TABLE JG_JIGEUP_M (
      , YEGEUMJU_NM         VARCHAR2(50)
      , JIGEUP_SANGTAE_CD   VARCHAR2(2)   DEFAULT '01' NOT NULL  /* JG010 */
      , JISI_DT             DATE          DEFAULT SYSDATE NOT NULL
-     , WANRYO_DT           DATE
+     , WANRYO_DT           DATE                                 /* 대사 일치로 지급완료 확정한 시각 */
+     , YOCHEONG_DT         CHAR(8)                              /* 은행 전송일 = 대사 기준일 */
      , INS_ID              VARCHAR2(20)
      , INS_DT              DATE          DEFAULT SYSDATE
      , INS_PGM             VARCHAR2(30)
@@ -226,9 +227,14 @@ CREATE TABLE JG_JIGEUP_M (
      , CONSTRAINT FK_JG_JIGEUP_M_01 FOREIGN KEY (SAGO_NO) REFERENCES SG_SAGO_M (SAGO_NO)
      , CONSTRAINT CK_JG_JIGEUP_M_AMT CHECK (JIGEUP_AMT > 0)
 );
+CREATE INDEX IX_JG_JIGEUP_M_01 ON JG_JIGEUP_M (YOCHEONG_DT);
+CREATE INDEX IX_JG_JIGEUP_M_02 ON JG_JIGEUP_M (JIGEUP_SANGTAE_CD);
 CREATE SEQUENCE SQ_JG_JIGEUP START WITH 1 INCREMENT BY 1;
 
-/* ---------- 은행 처리결과 (모의 은행 연동 결과 적재) ---------- */
+/* ---------- 은행 처리결과 (모의 은행 연동 결과 적재) ----------
+ * JIGEUP_NO에 FK를 걸지 않는다: 은행은 우리가 모르는 지급번호를 보낼 수도 있고,
+ * 그런 건을 거부하지 않고 받아 두어야 대사에서 '지급지시누락'으로 잡을 수 있다.
+ */
 CREATE TABLE JG_EUNHAENG_RSLT_M (
        GEORAE_NO           VARCHAR2(30)            NOT NULL     /* 은행 거래번호 */
      , JIGEUP_NO           VARCHAR2(15)            NOT NULL
@@ -238,13 +244,28 @@ CREATE TABLE JG_EUNHAENG_RSLT_M (
      , INS_DT              DATE          DEFAULT SYSDATE
      , CONSTRAINT PK_JG_EUNHAENG_RSLT_M PRIMARY KEY (GEORAE_NO)
 );
+CREATE INDEX IX_JG_EUNHAENG_RSLT_M_01 ON JG_EUNHAENG_RSLT_M (CHEORI_DT, JIGEUP_NO);
 
-/* ---------- 일일 대사 결과 ---------- */
+/* ---------- 일일 대사 실행 (기준일당 1행: 요약 + 같은 날짜 재실행 직렬화용 잠금 행) ---------- */
+CREATE TABLE JG_DAESA_M (
+       DAESA_DT            CHAR(8)                 NOT NULL
+     , CHONG_CNT           NUMBER(7)     DEFAULT 0 NOT NULL     /* 대사 대상 건수 */
+     , ILCHI_CNT           NUMBER(7)     DEFAULT 0 NOT NULL     /* 일치 */
+     , ICHANG_CNT          NUMBER(7)     DEFAULT 0 NOT NULL     /* 이상 (일치 외 전부) */
+     , SILHAENG_CNT        NUMBER(5)     DEFAULT 0 NOT NULL     /* 실행 횟수 (재실행 포함) */
+     , SILHAENG_ID         VARCHAR2(20)                         /* 실행자 (배치는 BATCH) */
+     , SILHAENG_DT         DATE
+     , SILHAENG_PGM        VARCHAR2(30)
+     , CONSTRAINT PK_JG_DAESA_M PRIMARY KEY (DAESA_DT)
+);
+
+/* ---------- 일일 대사 결과 (재실행 시 기준일 단위로 지우고 다시 쓴다) ---------- */
 CREATE TABLE JG_DAESA_H (
        DAESA_DT            CHAR(8)                 NOT NULL
      , JIGEUP_NO           VARCHAR2(15)            NOT NULL
-     , JISI_AMT            NUMBER(15)                           /* 지급지시 금액 */
-     , CHEORI_AMT          NUMBER(15)                           /* 은행 처리 금액 */
+     , JISI_AMT            NUMBER(15)                           /* 지급지시 금액 (지시 없으면 NULL) */
+     , CHEORI_AMT          NUMBER(15)                           /* 은행 처리 금액 합 (결과 없으면 NULL) */
+     , GEORAE_CNT          NUMBER(3)     DEFAULT 0 NOT NULL     /* 은행 결과 건수 (2 이상이면 중복 처리) */
      , DAESA_GYEOLGWA_CD   VARCHAR2(2)             NOT NULL     /* JG020 */
      , INS_DT              DATE          DEFAULT SYSDATE
      , CONSTRAINT PK_JG_DAESA_H PRIMARY KEY (DAESA_DT, JIGEUP_NO)

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	지급 현황·일일 대사 (jg01_001_t)
+	- 지급 상태(JG010) 변경은 모두 "기대 상태일 때만" 조건부 UPDATE → 재실행해도 한 번만 바뀐다
+	- 계좌번호는 조회 시 뒤 4자리만
+-->
+<mapper namespace="jg01_001_tMapper">
+
+	<!-- 지급 현황 (팀장: 자기 팀 사정사가 심사한 건, 관리자: 전체) -->
+	<select id="selectMain" parameterType="HashMap" resultType="HashMap">
+		SELECT J.JIGEUP_NO
+		     , J.SAGO_NO
+		     , S.PIBOHEOMJA_NM
+		     , J.JIGEUP_AMT
+		     , J.EUNHAENG_CD
+		     , '****' || SUBSTR(J.GYEJWA_NO, LENGTH(J.GYEJWA_NO) - 3)   AS GYEJWA_NO_MASK   /* 계좌 마스킹 */
+		     , J.YEGEUMJU_NM
+		     , J.JIGEUP_SANGTAE_CD
+		     , TO_CHAR(J.JISI_DT, 'YYYYMMDD')                         AS JISI_DT
+		     , J.YOCHEONG_DT
+		     , TO_CHAR(J.WANRYO_DT, 'YYYY-MM-DD HH24:MI')             AS WANRYO_DT
+		     , S.SANGTAE_CD
+		     , (SELECT D.DAESA_GYEOLGWA_CD
+		          FROM JG_DAESA_H D
+		         WHERE D.JIGEUP_NO = J.JIGEUP_NO
+		           AND D.DAESA_DT  = (SELECT MAX(D2.DAESA_DT)
+		                                FROM JG_DAESA_H D2
+		                               WHERE D2.JIGEUP_NO = J.JIGEUP_NO))  AS LAST_DAESA_CD
+		  FROM JG_JIGEUP_M J
+		  JOIN SG_SAGO_M S
+		    ON S.SAGO_NO = J.SAGO_NO
+		  LEFT OUTER JOIN SS_SIMSA_M M
+		    ON M.SAGO_NO = J.SAGO_NO
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = M.SIMSA_ID
+		 WHERE 1 = 1
+		<if test='JIGEUP_SANGTAE_CD != null and JIGEUP_SANGTAE_CD != ""'>
+		   AND J.JIGEUP_SANGTAE_CD = #{JIGEUP_SANGTAE_CD}
+		</if>
+		<if test='session.GWONHAN_CD == "03"'>
+		   AND U.TEAM_CD = #{session.TEAM_CD}
+		</if>
+		 ORDER BY J.JISI_DT DESC
+		        , J.JIGEUP_NO DESC
+	</select>
+
+	<!-- 기준일 대사 결과 (위험한 이상부터: 지시누락 → 중복 → 금액불일치 → 처리실패 → 결과누락 → 일치) -->
+	<select id="selectDaesa" parameterType="HashMap" resultType="HashMap">
+		SELECT H.DAESA_DT
+		     , H.JIGEUP_NO
+		     , J.SAGO_NO
+		     , S.PIBOHEOMJA_NM
+		     , H.JISI_AMT
+		     , H.CHEORI_AMT
+		     , NVL(H.CHEORI_AMT, 0) - NVL(H.JISI_AMT, 0)   AS CHA_AMT
+		     , H.GEORAE_CNT
+		     , H.DAESA_GYEOLGWA_CD
+		     , J.JIGEUP_SANGTAE_CD
+		  FROM JG_DAESA_H H
+		  LEFT OUTER JOIN JG_JIGEUP_M J
+		    ON J.JIGEUP_NO = H.JIGEUP_NO
+		  LEFT OUTER JOIN SG_SAGO_M S
+		    ON S.SAGO_NO = J.SAGO_NO
+		 WHERE H.DAESA_DT = #{DAESA_DT}
+		 ORDER BY DECODE(H.DAESA_GYEOLGWA_CD, '04', 1, '06', 2, '02', 3, '05', 4, '03', 5, 9)
+		        , H.JIGEUP_NO
+	</select>
+
+	<!-- 기준일 대사 실행 요약 -->
+	<select id="selectDaesaM" parameterType="HashMap" resultType="HashMap">
+		SELECT M.DAESA_DT
+		     , M.CHONG_CNT
+		     , M.ILCHI_CNT
+		     , M.ICHANG_CNT
+		     , M.SILHAENG_CNT
+		     , M.SILHAENG_ID
+		     , NVL(U.USER_NM, M.SILHAENG_ID)                    AS SILHAENG_NM
+		     , TO_CHAR(M.SILHAENG_DT, 'YYYY-MM-DD HH24:MI:SS')   AS SILHAENG_DT
+		  FROM JG_DAESA_M M
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = M.SILHAENG_ID
+		 WHERE M.DAESA_DT = #{DAESA_DT}
+		 ORDER BY M.DAESA_DT
+	</select>
+
+	<!-- 은행 전송: 지급대기(01)이고 사고가 지급대기(50)인 건만 → 지급요청(02), 전송일 = 오늘 -->
+	<update id="updateSend" parameterType="HashMap">
+		UPDATE JG_JIGEUP_M J
+		   SET JIGEUP_SANGTAE_CD = '02'
+		     , YOCHEONG_DT       = TO_CHAR(SYSDATE, 'YYYYMMDD')
+		     , UPD_ID            = #{session.USER_NO}
+		     , UPD_DT            = SYSDATE
+		     , UPD_PGM           = 'N' || #{PGM_ID}
+		 WHERE J.JIGEUP_SANGTAE_CD = '01'
+		   AND EXISTS (SELECT 1
+		                 FROM SG_SAGO_M S
+		                WHERE S.SAGO_NO    = J.SAGO_NO
+		                  AND S.SANGTAE_CD = '50')
+	</update>
+
+	<!-- ============================================================ 대사 -->
+
+	<insert id="insertDaesaM" parameterType="HashMap">
+		INSERT INTO JG_DAESA_M (DAESA_DT) VALUES (#{DAESA_DT})
+	</insert>
+
+	<!-- 같은 기준일 대사 직렬화 (무한 대기 방지: defaultStatementTimeout 30초) -->
+	<select id="selectDaesaMForUpdate" parameterType="HashMap" resultType="String">
+		SELECT DAESA_DT
+		  FROM JG_DAESA_M
+		 WHERE DAESA_DT = #{DAESA_DT}
+		   FOR UPDATE
+	</select>
+
+	<!-- 우리 장부: 기준일에 은행으로 보낸 지급 (이미 완료·실패로 확정된 건도 다시 대조) -->
+	<select id="selectDaesaOrders" parameterType="HashMap" resultType="HashMap">
+		SELECT JIGEUP_NO
+		     , JIGEUP_AMT
+		  FROM JG_JIGEUP_M
+		 WHERE YOCHEONG_DT = #{DAESA_DT}
+		   AND JIGEUP_SANGTAE_CD IN ('02', '03', '09')
+		 ORDER BY JIGEUP_NO
+	</select>
+
+	<!-- 은행 장부: 기준일 처리 결과 -->
+	<select id="selectDaesaBank" parameterType="HashMap" resultType="HashMap">
+		SELECT JIGEUP_NO
+		     , CHEORI_AMT
+		     , RSLT_CD
+		  FROM JG_EUNHAENG_RSLT_M
+		 WHERE CHEORI_DT = #{DAESA_DT}
+		 ORDER BY JIGEUP_NO
+		        , GEORAE_NO
+	</select>
+
+	<delete id="deleteDaesaH" parameterType="HashMap">
+		DELETE FROM JG_DAESA_H
+		 WHERE DAESA_DT = #{DAESA_DT}
+	</delete>
+
+	<insert id="insertDaesaH" parameterType="HashMap">
+		INSERT INTO JG_DAESA_H (
+		       DAESA_DT
+		     , JIGEUP_NO
+		     , JISI_AMT
+		     , CHEORI_AMT
+		     , GEORAE_CNT
+		     , DAESA_GYEOLGWA_CD
+		     , INS_DT
+		) VALUES (
+		       #{DAESA_DT}
+		     , #{JIGEUP_NO}
+		     , #{JISI_AMT}
+		     , #{CHEORI_AMT}
+		     , #{GEORAE_CNT}
+		     , #{DAESA_GYEOLGWA_CD}
+		     , SYSDATE
+		)
+	</insert>
+
+	<!-- 대사 일치 → 지급완료 확정 (지급요청 상태일 때만) -->
+	<update id="updateJigeupWanryo" parameterType="HashMap">
+		UPDATE JG_JIGEUP_M
+		   SET JIGEUP_SANGTAE_CD = '03'
+		     , WANRYO_DT         = SYSDATE
+		     , UPD_ID            = #{session.USER_NO}
+		     , UPD_DT            = SYSDATE
+		     , UPD_PGM           = 'N' || #{PGM_ID}
+		 WHERE JIGEUP_NO         = #{JIGEUP_NO}
+		   AND JIGEUP_SANGTAE_CD = '02'
+	</update>
+
+	<!-- 은행 처리실패 → 지급실패 (지급요청 상태일 때만) -->
+	<update id="updateJigeupSilpae" parameterType="HashMap">
+		UPDATE JG_JIGEUP_M
+		   SET JIGEUP_SANGTAE_CD = '09'
+		     , UPD_ID            = #{session.USER_NO}
+		     , UPD_DT            = SYSDATE
+		     , UPD_PGM           = 'N' || #{PGM_ID}
+		 WHERE JIGEUP_NO         = #{JIGEUP_NO}
+		   AND JIGEUP_SANGTAE_CD = '02'
+	</update>
+
+	<select id="selectSagoNo" parameterType="HashMap" resultType="String">
+		SELECT SAGO_NO
+		  FROM JG_JIGEUP_M
+		 WHERE JIGEUP_NO = #{JIGEUP_NO}
+	</select>
+
+	<!-- 사고 지급완료 (지급대기일 때만) -->
+	<update id="updateSagoWanryo" parameterType="HashMap">
+		UPDATE SG_SAGO_M
+		   SET SANGTAE_CD = '60'
+		     , VERSION_NO = VERSION_NO + 1
+		     , UPD_ID     = #{session.USER_NO}
+		     , UPD_DT     = SYSDATE
+		     , UPD_PGM    = 'N' || #{PGM_ID}
+		 WHERE SAGO_NO    = #{SAGO_NO}
+		   AND SANGTAE_CD = '50'
+	</update>
+
+	<update id="updateDaesaM" parameterType="HashMap">
+		UPDATE JG_DAESA_M
+		   SET CHONG_CNT    = #{CHONG_CNT}
+		     , ILCHI_CNT    = #{ILCHI_CNT}
+		     , ICHANG_CNT   = #{ICHANG_CNT}
+		     , SILHAENG_CNT = SILHAENG_CNT + 1
+		     , SILHAENG_ID  = #{session.USER_NO}
+		     , SILHAENG_DT  = SYSDATE
+		     , SILHAENG_PGM = 'N' || #{PGM_ID}
+		 WHERE DAESA_DT = #{DAESA_DT}
+	</update>
+
+</mapper>

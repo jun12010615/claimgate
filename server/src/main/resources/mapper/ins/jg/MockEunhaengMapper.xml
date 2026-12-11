@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	모의 은행 (시연·테스트용). 실제 은행이라면 처리결과 "파일"을 받아 JG_EUNHAENG_RSLT_M에 적재하는 자리.
+	지급요청(02) 중 아직 결과가 없는 건을 요청 금액 그대로, 전송일에 성공 처리한 것으로 기록한다.
+-->
+<mapper namespace="MockEunhaengMapper">
+
+	<insert id="insertCheori" parameterType="HashMap">
+		INSERT INTO JG_EUNHAENG_RSLT_M (
+		       GEORAE_NO
+		     , JIGEUP_NO
+		     , CHEORI_AMT
+		     , CHEORI_DT
+		     , RSLT_CD
+		     , INS_DT
+		)
+		SELECT 'MB' || J.JIGEUP_NO
+		     , J.JIGEUP_NO
+		     , J.JIGEUP_AMT
+		     , J.YOCHEONG_DT
+		     , '00'
+		     , SYSDATE
+		  FROM JG_JIGEUP_M J
+		 WHERE J.JIGEUP_SANGTAE_CD = '02'
+		   AND NOT EXISTS (SELECT 1
+		                     FROM JG_EUNHAENG_RSLT_M R
+		                    WHERE R.JIGEUP_NO = J.JIGEUP_NO)
+	</insert>
+
+</mapper>

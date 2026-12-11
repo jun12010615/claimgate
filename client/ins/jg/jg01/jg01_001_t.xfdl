@@ -1,0 +1,523 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="jg01_001_t" width="1146" height="664" titletext="지급 현황·대사" background="#ffffff" onload="form_onload">
+    <Layouts>
+      <Layout width="1146" height="664" screenid="Desktop_screen">
+        <Div id="divSearch" taborder="0" left="16" top="12" right="16" height="52" background="#f6f8fb" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none" onkeyup="divSearch_onkeyup">
+          <Layouts>
+            <Layout>
+              <Static id="staJIGEUP_SANGTAE_CD" taborder="0" text="지급상태" left="16" top="11" width="60" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Combo id="cboJIGEUP_SANGTAE_CD" taborder="1" left="76" top="11" width="120" height="28" innerdataset="@dsJigeupSangtaeSch" codecolumn="COM_CD" datacolumn="CD_NM"/>
+              <Static id="staDAESA_DT" taborder="2" text="대사 기준일" left="216" top="11" width="76" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Calendar id="calDAESA_DT" taborder="3" left="292" top="11" width="130" height="28" dateformat="yyyy-MM-dd"/>
+              <Button id="btnSearch" taborder="4" text="조회" left="436" top="10" width="72" height="30" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 14px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnSearch_onclick"/>
+              <Button id="btnSend" taborder="5" text="① 은행 전송" right="232" top="10" width="100" height="30" onclick="divSearch_btnSend_onclick" tooltiptext="지급대기 건을 은행으로 전송 (지급요청으로 변경, 전송일 = 오늘)"/>
+              <Button id="btnMock" taborder="6" text="② 모의 은행" right="124" top="10" width="100" height="30" onclick="divSearch_btnMock_onclick" tooltiptext="시연용: 지급요청 건을 은행이 요청 금액대로 처리한 것으로 결과 적재"/>
+              <Button id="btnDaesa" taborder="7" text="③ 대사 실행" right="16" top="10" width="100" height="30" background="#b3261e" color="#ffffff" border="0px none" borderRadius="4px" font="bold 13px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnDaesa_onclick" tooltiptext="기준일의 지급지시와 은행 처리결과를 대조 (같은 날짜로 다시 실행 가능)"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staGrdJigeupCount" taborder="1" text="지급 현황  총 0건" left="18" top="72" width="300" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Static id="staFlow" taborder="2" text="결재 승인 → 지급대기 → ① 은행 전송 → 지급요청 → ③ 대사 일치 → 지급완료" right="16" top="72" width="560" height="28" textAlign="right" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Grid id="grdJigeup" taborder="3" left="16" top="100" right="16" height="220" binddataset="dsJigeup" autofittype="none" selecttype="row">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="120"/>
+                <Column size="120"/>
+                <Column size="70"/>
+                <Column size="100"/>
+                <Column size="84"/>
+                <Column size="86"/>
+                <Column size="64"/>
+                <Column size="80"/>
+                <Column size="88"/>
+                <Column size="88"/>
+                <Column size="110"/>
+                <Column size="100"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="지급번호"/>
+                <Cell col="1" text="사고번호"/>
+                <Cell col="2" text="피보험자"/>
+                <Cell col="3" text="지급액"/>
+                <Cell col="4" text="은행"/>
+                <Cell col="5" text="계좌"/>
+                <Cell col="6" text="예금주"/>
+                <Cell col="7" text="지급상태"/>
+                <Cell col="8" text="지시일"/>
+                <Cell col="9" text="은행 전송일"/>
+                <Cell col="10" text="지급완료"/>
+                <Cell col="11" text="최근 대사"/>
+              </Band>
+              <Band id="body">
+                <Cell text="bind:JIGEUP_NO"/>
+                <Cell col="1" text="bind:SAGO_NO"/>
+                <Cell col="2" text="bind:PIBOHEOMJA_NM" textAlign="center"/>
+                <Cell col="3" text="bind:JIGEUP_AMT" displaytype="number" textAlign="right" font="bold 12px/normal &quot;Malgun Gothic&quot;"/>
+                <Cell col="4" text="bind:EUNHAENG_CD" displaytype="combotext" combodataset="dsEunhaengCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+                <Cell col="5" text="bind:GYEJWA_NO_MASK" textAlign="center"/>
+                <Cell col="6" text="bind:YEGEUMJU_NM" textAlign="center"/>
+                <Cell col="7" text="expr:comp.parent.fnSangtaeText(currow)" displaytype="decoratetext" textAlign="center"/>
+                <Cell col="8" text="bind:JISI_DT" displaytype="mask" maskedittype="string" maskeditformat="@@@@-@@-@@" textAlign="center"/>
+                <Cell col="9" text="bind:YOCHEONG_DT" displaytype="mask" maskedittype="string" maskeditformat="@@@@-@@-@@" textAlign="center"/>
+                <Cell col="10" text="bind:WANRYO_DT" textAlign="center"/>
+                <Cell col="11" text="bind:LAST_DAESA_CD" displaytype="combotext" combodataset="dsDaesaCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Static id="staDaesaTitle" taborder="4" text="대사 결과" left="18" top="332" width="300" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Static id="staDaesaSum" taborder="5" text="" right="16" top="332" width="760" height="28" textAlign="right" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Grid id="grdDaesa" taborder="6" left="16" top="360" right="16" bottom="12" binddataset="dsDaesa" autofittype="none" selecttype="row">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="110"/>
+                <Column size="120"/>
+                <Column size="120"/>
+                <Column size="70"/>
+                <Column size="100"/>
+                <Column size="100"/>
+                <Column size="96"/>
+                <Column size="56"/>
+                <Column size="76"/>
+                <Column size="266"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="대사 결과"/>
+                <Cell col="1" text="지급번호"/>
+                <Cell col="2" text="사고번호"/>
+                <Cell col="3" text="피보험자"/>
+                <Cell col="4" text="지시 금액"/>
+                <Cell col="5" text="은행 처리"/>
+                <Cell col="6" text="차액"/>
+                <Cell col="7" text="결과수"/>
+                <Cell col="8" text="지급상태"/>
+                <Cell col="9" text="조치"/>
+              </Band>
+              <Band id="body">
+                <Cell text="expr:comp.parent.fnDaesaText(currow)" displaytype="decoratetext" textAlign="center"/>
+                <Cell col="1" text="bind:JIGEUP_NO"/>
+                <Cell col="2" text="bind:SAGO_NO"/>
+                <Cell col="3" text="bind:PIBOHEOMJA_NM" textAlign="center"/>
+                <Cell col="4" text="bind:JISI_AMT" displaytype="number" textAlign="right"/>
+                <Cell col="5" text="bind:CHEORI_AMT" displaytype="number" textAlign="right"/>
+                <Cell col="6" text="expr:comp.parent.fnChaText(currow)" displaytype="decoratetext" textAlign="right"/>
+                <Cell col="7" text="bind:GEORAE_CNT" textAlign="center"/>
+                <Cell col="8" text="bind:JIGEUP_SANGTAE_CD" displaytype="combotext" combodataset="dsJigeupSangtaeCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+                <Cell col="9" text="expr:comp.parent.fnJochiText(currow)" font="normal 12px/normal &quot;Malgun Gothic&quot;"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsSch">
+        <ColumnInfo>
+          <Column id="JIGEUP_SANGTAE_CD" type="STRING" size="2"/>
+          <Column id="DAESA_DT" type="STRING" size="8"/>
+        </ColumnInfo>
+        <Rows>
+          <Row/>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsJigeup" useclientlayout="true">
+        <ColumnInfo>
+          <Column id="JIGEUP_NO" type="STRING" size="15"/>
+          <Column id="SAGO_NO" type="STRING" size="15"/>
+          <Column id="PIBOHEOMJA_NM" type="STRING" size="50"/>
+          <Column id="JIGEUP_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="EUNHAENG_CD" type="STRING" size="3"/>
+          <Column id="GYEJWA_NO_MASK" type="STRING" size="30"/>
+          <Column id="YEGEUMJU_NM" type="STRING" size="50"/>
+          <Column id="JIGEUP_SANGTAE_CD" type="STRING" size="2"/>
+          <Column id="JISI_DT" type="STRING" size="8"/>
+          <Column id="YOCHEONG_DT" type="STRING" size="8"/>
+          <Column id="WANRYO_DT" type="STRING" size="20"/>
+          <Column id="SANGTAE_CD" type="STRING" size="2"/>
+          <Column id="LAST_DAESA_CD" type="STRING" size="2"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsDaesa" useclientlayout="true">
+        <ColumnInfo>
+          <Column id="DAESA_DT" type="STRING" size="8"/>
+          <Column id="JIGEUP_NO" type="STRING" size="15"/>
+          <Column id="SAGO_NO" type="STRING" size="15"/>
+          <Column id="PIBOHEOMJA_NM" type="STRING" size="50"/>
+          <Column id="JISI_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="CHEORI_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="CHA_AMT" type="BIGDECIMAL" size="16"/>
+          <Column id="GEORAE_CNT" type="BIGDECIMAL" size="3"/>
+          <Column id="DAESA_GYEOLGWA_CD" type="STRING" size="2"/>
+          <Column id="JIGEUP_SANGTAE_CD" type="STRING" size="2"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsDaesaM" useclientlayout="true">
+        <ColumnInfo>
+          <Column id="DAESA_DT" type="STRING" size="8"/>
+          <Column id="CHONG_CNT" type="BIGDECIMAL" size="7"/>
+          <Column id="ILCHI_CNT" type="BIGDECIMAL" size="7"/>
+          <Column id="ICHANG_CNT" type="BIGDECIMAL" size="7"/>
+          <Column id="SILHAENG_CNT" type="BIGDECIMAL" size="5"/>
+          <Column id="SILHAENG_ID" type="STRING" size="20"/>
+          <Column id="SILHAENG_NM" type="STRING" size="50"/>
+          <Column id="SILHAENG_DT" type="STRING" size="20"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsResult"/>
+      <Dataset id="dsJigeupSangtaeSch">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsJigeupSangtaeCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsDaesaCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsEunhaengCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="divSearch.form.cboJIGEUP_SANGTAE_CD" propid="value" datasetid="dsSch" columnid="JIGEUP_SANGTAE_CD"/>
+      <BindItem id="item1" compid="divSearch.form.calDAESA_DT" propid="value" datasetid="dsSch" columnid="DAESA_DT"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : jg01_001_t
+ * 화면설명    : 지급관리 > 지급 현황·대사
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ *
+ * Gate 2 사후 검증: 우리 장부(지급지시)와 은행 장부(처리결과)를 기준일별로 대조
+ *   ① 은행 전송  : 지급대기 → 지급요청 (전송일 = 대사 기준일)
+ *   ② 모의 은행  : 시연용. 은행이 요청 금액대로 처리한 결과를 적재 (운영에서는 은행 결과 파일 수신)
+ *   ③ 대사 실행  : 일치한 건만 지급완료로 확정, 나머지는 상태를 바꾸지 않고 이상 목록에 남김
+ *   - 같은 날짜로 다시 실행해도 결과가 같다 → 은행 결과가 늦게 온 날은 다시 돌리면 된다
+ *   - 매일 배치(06:00, 전날 기준)도 같은 서버 기능을 호출한다
+ *   - 실행 버튼은 관리자만 (팀장은 조회)
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.fv_isAdmin = false;   // 실행 권한 (관리자)
+this.CNT        = "";      // 서버 응답 변수 (전송·적재 건수)
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+
+	this.fv_isAdmin = (this.gfnGetGwonhan() == "09");
+	var objS = this.divSearch.form;
+	objS.btnSend.set_visible(this.fv_isAdmin);
+	objS.btnMock.set_visible(this.fv_isAdmin);
+	objS.btnDaesa.set_visible(this.fv_isAdmin);
+
+	this.fnComboLoad();   // 콤보 로드 → 콜백에서 조회
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 지급 현황 조회 (콜백에서 대사 결과 조회로 이어짐)
+ * Parameter :
+ */
+this.fnSelectMain = function() {
+	var strArg = " JIGEUP_SANGTAE_CD=" + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "JIGEUP_SANGTAE_CD"), ""));
+
+	this.gfnTransaction("SELECT_MAIN"
+					   ,"/jg01_001_t/selectMain.do"
+					   ,""
+					   ,"dsJigeup=dsResult"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : 기준일 대사 결과 + 실행 요약 조회
+ * Parameter :
+ */
+this.fnSelectDaesa = function() {
+	var strArg = " DAESA_DT=" + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "DAESA_DT"), ""));
+
+	this.gfnTransaction("SELECT_DAESA"
+					   ,"/jg01_001_t/selectDaesa.do"
+					   ,""
+					   ,"dsDaesa=dsDaesa dsDaesaM=dsDaesaM"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : ① 은행 전송
+ * Parameter :
+ */
+this.fnSend = function() {
+	this.gfnTransaction("SEND"
+					   ,"/jg01_001_t/saveSend.do"
+					   ,""
+					   ,""
+					   ,""
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : ② 모의 은행 처리 (시연용)
+ * Parameter :
+ */
+this.fnMock = function() {
+	this.gfnTransaction("MOCK"
+					   ,"/jg01_001_t/saveMockBank.do"
+					   ,""
+					   ,""
+					   ,""
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : ③ 대사 실행
+ * Parameter :
+ */
+this.fnDaesa = function() {
+	var strArg = " DAESA_DT=" + nexacro.wrapQuote(this.dsSch.getColumn(0, "DAESA_DT"));
+
+	this.gfnTransaction("DAESA"
+					   ,"/jg01_001_t/saveDaesa.do"
+					   ,""
+					   ,"dsResult=dsResult"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	if (nErrorCode < 0) { return; }
+
+	switch (strSvcID) {
+		case "LOAD":
+			this.dsSch.setColumn(0, "JIGEUP_SANGTAE_CD", "");
+			this.dsSch.setColumn(0, "DAESA_DT", this.gfnGetDate());
+			this.fnSelectMain();
+			break;
+
+		case "SELECT_MAIN":
+			this.staGrdJigeupCount.set_text("지급 현황  총 " + this.dsJigeup.rowcount + "건");
+			this.fnSelectDaesa();   // 이어지는 조회는 콜백에서
+			break;
+
+		case "SELECT_DAESA":
+			this.fnSetDaesaSum();
+			break;
+
+		case "SEND":
+			this.gfnAlertMsg(this.gfnNvl(this.CNT, "0") + "건을 은행으로 전송했습니다.\n(지급대기 → 지급요청, 대사 기준일 = 오늘)");
+			this.fnSelectMain();
+			break;
+
+		case "MOCK":
+			this.gfnAlertMsg("모의 은행 처리결과 " + this.gfnNvl(this.CNT, "0") + "건을 적재했습니다.");
+			this.fnSelectMain();
+			break;
+
+		case "DAESA":
+			var nIchang = Number(this.gfnNvl(this.dsResult.getColumn(0, "ICHANG_CNT"), 0));
+			this.gfnAlertMsg("[" + this.fnYmd(this.dsResult.getColumn(0, "DAESA_DT")) + "] 대사 완료\n"
+				+ "대상 " + this.dsResult.getColumn(0, "CHONG_CNT") + "건 / 일치 " + this.dsResult.getColumn(0, "ILCHI_CNT")
+				+ "건 / 이상 " + nIchang + "건\n"
+				+ "이번 실행에서 지급완료 확정 " + this.dsResult.getColumn(0, "WANRYO_CNT") + "건"
+				+ (nIchang > 0 ? "\n\n이상 건은 상태를 바꾸지 않았습니다. 아래 목록의 조치를 확인하세요." : ""));
+			this.fnSelectMain();
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : [필수] 공통 콤보 Load 함수
+ * Parameter :
+ */
+this.fnComboLoad = function() {
+	var arrParamData = [
+		 ["dsJigeupSangtaeSch", "JG010", "T", ""]
+		,["dsJigeupSangtaeCbo", "JG010", "" , ""]
+		,["dsDaesaCbo"        , "JG020", "" , ""]
+		,["dsEunhaengCbo"     , "CM030", "" , ""]
+	];
+	this.gfnComCodBasic2("LOAD", arrParamData, "fnCallback", true);
+};
+
+/* 함수설명 : 대사 실행 요약 표시
+ * Parameter :
+ */
+this.fnSetDaesaSum = function() {
+	var sDt = this.fnYmd(this.dsSch.getColumn(0, "DAESA_DT"));
+	this.staDaesaTitle.set_text("대사 결과  (기준일 " + sDt + ")");
+
+	if (this.dsDaesaM.rowcount == 0) {
+		this.staDaesaSum.set_text("아직 대사를 실행하지 않은 날짜입니다.");
+		this.staDaesaSum.set_color("#7d8aa0");
+		return;
+	}
+	var nIchang = Number(this.gfnNvl(this.dsDaesaM.getColumn(0, "ICHANG_CNT"), 0));
+	this.staDaesaSum.set_text("대상 " + this.dsDaesaM.getColumn(0, "CHONG_CNT") + "건  ·  일치 " + this.dsDaesaM.getColumn(0, "ILCHI_CNT")
+		+ "건  ·  이상 " + nIchang + "건   |   실행 " + this.dsDaesaM.getColumn(0, "SILHAENG_CNT") + "회 (마지막: "
+		+ this.dsDaesaM.getColumn(0, "SILHAENG_NM") + ", " + this.dsDaesaM.getColumn(0, "SILHAENG_DT") + ")");
+	this.staDaesaSum.set_color(nIchang > 0 ? "#b3261e" : "#1b6b3a");
+};
+
+/* 함수설명 : 그리드 지급상태 (decoratetext)
+ * Parameter : nRow - 행
+ */
+this.fnSangtaeText = function(nRow) {
+	var sCd = this.dsJigeup.getColumn(nRow, "JIGEUP_SANGTAE_CD");
+	var sNm = this.gfnNvl(this.dsJigeupSangtaeCbo.lookup("COM_CD", sCd, "CD_NM"), sCd);
+	var oColor = { "01" : "#7d8aa0", "02" : "#1b3a6b", "03" : "#1b6b3a", "09" : "#b3261e" };
+	return "<fc v='" + this.gfnNvl(oColor[sCd], "#33415c") + "'><b v='true'>" + sNm + "</b></fc>";
+};
+
+/* 함수설명 : 그리드 대사 결과 (decoratetext, 위험도별 색)
+ * Parameter : nRow - 행
+ */
+this.fnDaesaText = function(nRow) {
+	var sCd = this.dsDaesa.getColumn(nRow, "DAESA_GYEOLGWA_CD");
+	var sNm = this.gfnNvl(this.dsDaesaCbo.lookup("COM_CD", sCd, "CD_NM"), sCd);
+	if (sCd == "01") return "<fc v='#2e7d32'>● " + sNm + "</fc>";
+	if (sCd == "04" || sCd == "06") return "<fc v='#b3261e'><b v='true'>▲ " + sNm + "</b></fc>";
+	return "<fc v='#b26a00'><b v='true'>● " + sNm + "</b></fc>";
+};
+
+/* 함수설명 : 그리드 차액 (0이 아니면 빨강)
+ * Parameter : nRow - 행
+ */
+this.fnChaText = function(nRow) {
+	var nCha = Number(this.gfnNvl(this.dsDaesa.getColumn(nRow, "CHA_AMT"), 0));
+	if (nCha == 0) return "0";
+	return "<fc v='#b3261e'><b v='true'>" + (nCha > 0 ? "+" : "-") + this.fnWon(Math.abs(nCha)) + "</b></fc>";
+};
+
+/* 함수설명 : 대사 결과별 조치 안내
+ * Parameter : nRow - 행
+ */
+this.fnJochiText = function(nRow) {
+	return {
+		  "01" : "지급완료 확정"
+		, "02" : "은행·지시 금액 차이 확인 (차액 정정 또는 회수)"
+		, "03" : "은행 처리 여부 확인 → 결과 도착 후 대사 재실행"
+		, "04" : "우리가 지시하지 않은 지급: 은행에 경위 확인·회수"
+		, "05" : "계좌 확인 후 재지급 검토 (지급실패 처리됨)"
+		, "06" : "두 번 지급됨: 중복분 회수 요청"
+	}[this.dsDaesa.getColumn(nRow, "DAESA_GYEOLGWA_CD")] || "";
+};
+
+/* 함수설명 : 금액 천 단위 콤마
+ * Parameter : nAmt - 금액
+ */
+this.fnWon = function(nAmt) {
+	return String(this.gfnNvl(nAmt, 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+};
+
+/* 함수설명 : YYYYMMDD → YYYY-MM-DD
+ * Parameter : sYmd - 날짜
+ */
+this.fnYmd = function(sYmd) {
+	sYmd = String(this.gfnNvl(sYmd, ""));
+	return (sYmd.length == 8) ? sYmd.substr(0, 4) + "-" + sYmd.substr(4, 2) + "-" + sYmd.substr(6, 2) : sYmd;
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+this.divSearch_btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.gfnIsNull(this.dsSch.getColumn(0, "DAESA_DT"))) {
+		this.gfnAlertMsg("대사 기준일 은(는) 필수입력항목입니다.");
+		return;
+	}
+	this.fnSelectMain();
+};
+
+this.divSearch_onkeyup = function(obj:nexacro.Div,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divSearch.form.btnSearch.click();
+};
+
+/* 함수설명 : ① 은행 전송 버튼
+ * Parameter :
+ */
+this.divSearch_btnSend_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	if (this.gfnConfirmMsg("지급대기 건을 모두 은행으로 전송하시겠습니까?\n(지급요청으로 바뀌고, 오늘 날짜로 대사 대상이 됩니다)")) {
+		this.fnSend();
+	}
+};
+
+/* 함수설명 : ② 모의 은행 버튼
+ * Parameter :
+ */
+this.divSearch_btnMock_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	if (this.gfnConfirmMsg("[시연용] 지급요청 건을 은행이 처리한 것으로 결과를 적재하시겠습니까?")) {
+		this.fnMock();
+	}
+};
+
+/* 함수설명 : ③ 대사 실행 버튼
+ * Parameter :
+ */
+this.divSearch_btnDaesa_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	var sDt = this.dsSch.getColumn(0, "DAESA_DT");
+	if (this.gfnIsNull(sDt)) {
+		this.gfnAlertMsg("대사 기준일 은(는) 필수입력항목입니다.");
+		return;
+	}
+	if (sDt > this.gfnGetDate()) {
+		this.gfnAlertMsg("미래 날짜는 대사할 수 없습니다.");
+		return;
+	}
+	if (this.gfnConfirmMsg("[" + this.fnYmd(sDt) + "] 대사를 실행하시겠습니까?\n일치한 건만 지급완료로 확정합니다. (같은 날짜로 다시 실행 가능)")) {
+		this.fnDaesa();
+	}
+};
+]]></Script>
+  </Form>
+</FDL>
