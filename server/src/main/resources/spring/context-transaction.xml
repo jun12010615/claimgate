@@ -31,7 +31,13 @@
 	</tx:advice>
 
 	<aop:config>
-		<aop:pointcut id="servicePc" expression="execution(* cg..service.impl.*Impl.*(..))"/>
+		<!--
+			request* 는 제외: 외부 시스템(AI 등)을 부르는 메서드.
+			AOP를 걸면 트랜잭션이 없어도(SUPPORTS) 메서드가 끝날 때까지 DB 커넥션이 스레드에 묶여,
+			수십 초짜리 외부 호출 동안 커넥션 풀을 잡아먹는다.
+			→ 이런 메서드는 외부 호출을 트랜잭션 밖에서 하고, 저장 구간만 TransactionTemplate으로 직접 묶는다.
+		-->
+		<aop:pointcut id="servicePc" expression="execution(* cg..service.impl.*Impl.*(..)) and not execution(* cg..service.impl.*Impl.request*(..))"/>
 		<aop:advisor advice-ref="txAdvice" pointcut-ref="servicePc"/>
 	</aop:config>
 </beans>

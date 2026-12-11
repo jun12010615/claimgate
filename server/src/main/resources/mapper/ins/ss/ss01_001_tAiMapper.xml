@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 심사 등록 > AI 심사 보조 -->
+<mapper namespace="ss01_001_tAiMapper">
+
+	<!-- AI에 보낼 자료 + 권한 확인용 값 -->
+	<select id="selectAiInput" parameterType="HashMap" resultType="HashMap">
+		SELECT S.SAGO_NO
+		     , S.SANGTAE_CD
+		     , S.DAMDANG_NO
+		     , S.PIBOHEOMJA_NM
+		     , S.SAGO_DT
+		     , S.JEOPSU_DT
+		     , S.CHEONGGU_AMT
+		     , S.SAGO_NAEYONG
+		     , C.CD_NM                                          AS SAGO_YUHYEONG_NM
+		     , G.GYEYAK_DT
+		     , G.BOJANG_START_DT
+		     , G.BOJANG_END_DT
+		     , G.BOJANG_HANDO_AMT
+		     , (SELECT LISTAGG(H.GEUNGEO, ' / ') WITHIN GROUP (ORDER BY H.RULE_CD)
+		          FROM SG_UISIM_H H
+		         WHERE H.SAGO_NO = S.SAGO_NO)                   AS UISIM_GEUNGEO
+		  FROM SG_SAGO_M S
+		  JOIN GY_GYEYAK_M G
+		    ON G.JEUNGGWON_NO = S.JEUNGGWON_NO
+		  LEFT JOIN CM_CODE_C C
+		    ON C.GROUP_CD = 'SG020'
+		   AND C.COM_CD   = S.SAGO_YUHYEONG_CD
+		 WHERE S.SAGO_NO = #{SAGO_NO}
+	</select>
+
+	<!-- 권한 확인용 (조회) -->
+	<select id="selectSagoOwner" parameterType="HashMap" resultType="HashMap">
+		SELECT SAGO_NO
+		     , DAMDANG_NO
+		  FROM SG_SAGO_M
+		 WHERE SAGO_NO = #{SAGO_NO}
+	</select>
+
+	<!-- 같은 입력·같은 프롬프트로 성공한 최근 결과 (있으면 다시 부르지 않음) -->
+	<select id="selectCacheNo" parameterType="HashMap" resultType="java.lang.Long">
+		SELECT MAX(GEOMTO_NO)
+		  FROM SS_AI_GEOMTO_M
+		 WHERE SAGO_NO    = #{SAGO_NO}
+		   AND INPUT_HASH = #{INPUT_HASH}
+		   AND PROMPT_VER = #{PROMPT_VER}
+		   AND RSLT_CD    = '01'
+	</select>
+
+	<!-- 오늘 실제로 AI를 부른 횟수 (전체 사용자, 일일 한도) -->
+	<select id="selectTodayCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM SS_AI_GEOMTO_M
+		 WHERE INS_DT <![CDATA[>=]]> TRUNC(SYSDATE)
+	</select>
+
+	<select id="selectNewGeomtoNo" resultType="java.lang.Long">
+		SELECT SQ_SS_AI_GEOMTO.NEXTVAL FROM DUAL
+	</select>
+
+	<insert id="insertGeomtoM" parameterType="HashMap">
+		INSERT INTO SS_AI_GEOMTO_M (
+		       GEOMTO_NO
+		     , SAGO_NO
+		     , RSLT_CD
+		     , MODEL_ID
+		     , PROMPT_VER
+		     , INPUT_HASH
+		     , YOYAK
+		     , UIGYEON_CHOAN
+		     , IN_TOKEN_CNT
+		     , OUT_TOKEN_CNT
+		     , SOYO_MS
+		     , ORYU_MSG
+		     , INS_ID
+		     , INS_DT
+		     , INS_PGM
+		) VALUES (
+		       #{GEOMTO_NO}
+		     , #{SAGO_NO}
+		     , #{RSLT_CD}
+		     , #{MODEL_ID}
+		     , #{PROMPT_VER}
+		     , #{INPUT_HASH}
+		     , #{YOYAK}
+		     , #{UIGYEON_CHOAN}
+		     , #{IN_TOKEN_CNT}
+		     , #{OUT_TOKEN_CNT}
+		     , #{SOYO_MS}
+		     , #{ORYU_MSG}
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , #{PGM_ID}
+		)
+	</insert>
+
+	<insert id="insertGeomtoD" parameterType="HashMap">
+		INSERT INTO SS_AI_GEOMTO_D (
+		       GEOMTO_NO
+		     , ITEM_SEQ
+		     , GUBUN_CD
+		     , JUNGYODO_CD
+		     , NAEYONG
+		     , INYONG
+		     , INYONG_HWAGIN_YN
+		) VALUES (
+		       #{GEOMTO_NO}
+		     , #{ITEM_SEQ}
+		     , #{GUBUN_CD}
+		     , #{JUNGYODO_CD}
+		     , #{NAEYONG}
+		     , #{INYONG}
+		     , #{INYONG_HWAGIN_YN}
+		)
+	</insert>
+
+	<!-- 사고의 검토 1건: GEOMTO_NO를 주면 그 건, 없으면 마지막 성공 건 (성공이 없으면 마지막 건)
+	     → 실패 직후에 화면을 다시 열어도 이전에 성공한 검토 결과를 볼 수 있다 -->
+	<select id="selectGeomtoM" parameterType="HashMap" resultType="HashMap">
+		SELECT M.GEOMTO_NO
+		     , M.SAGO_NO
+		     , M.RSLT_CD
+		     , M.MODEL_ID
+		     , M.PROMPT_VER
+		     , M.YOYAK
+		     , M.UIGYEON_CHOAN
+		     , M.IN_TOKEN_CNT
+		     , M.OUT_TOKEN_CNT
+		     , M.SOYO_MS
+		     , M.ORYU_MSG
+		     , M.INS_ID
+		     , TO_CHAR(M.INS_DT, 'YYYY-MM-DD HH24:MI')          AS INS_DT
+		     , (SELECT COUNT(*) FROM SS_AI_GEOMTO_M X WHERE X.SAGO_NO = M.SAGO_NO) AS GEOMTO_CNT
+		  FROM SS_AI_GEOMTO_M M
+		 WHERE M.SAGO_NO = #{SAGO_NO}
+		<choose>
+			<when test='GEOMTO_NO != null and GEOMTO_NO != ""'>
+		   AND M.GEOMTO_NO = #{GEOMTO_NO}
+			</when>
+			<otherwise>
+		   AND M.GEOMTO_NO = (SELECT NVL(MAX(CASE WHEN Y.RSLT_CD = '01' THEN Y.GEOMTO_NO END), MAX(Y.GEOMTO_NO))
+		                        FROM SS_AI_GEOMTO_M Y
+		                       WHERE Y.SAGO_NO = M.SAGO_NO)
+			</otherwise>
+		</choose>
+	</select>
+
+	<select id="selectGeomtoD" parameterType="HashMap" resultType="HashMap">
+		SELECT D.GEOMTO_NO
+		     , D.ITEM_SEQ
+		     , D.GUBUN_CD
+		     , D.JUNGYODO_CD
+		     , D.NAEYONG
+		     , D.INYONG
+		     , D.INYONG_HWAGIN_YN
+		  FROM SS_AI_GEOMTO_D D
+		 WHERE D.GEOMTO_NO = #{GEOMTO_NO}
+		 ORDER BY D.GUBUN_CD
+		     , DECODE(D.JUNGYODO_CD, 'H', 1, 'M', 2, 'L', 3, 9)
+		     , D.ITEM_SEQ
+	</select>
+</mapper>

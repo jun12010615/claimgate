@@ -270,3 +270,48 @@ CREATE TABLE JG_DAESA_H (
      , INS_DT              DATE          DEFAULT SYSDATE
      , CONSTRAINT PK_JG_DAESA_H PRIMARY KEY (DAESA_DT, JIGEUP_NO)
 );
+
+/* =====================================================================
+ * AI 심사 보조 (권고만 한다. 상태·금액·결재는 바꾸지 않음)
+ *  - 요청 1번 = 마스터 1행 (실패·거절도 남김 → 감사 기록)
+ *  - 같은 입력(INPUT_HASH)으로 성공한 결과가 있으면 다시 부르지 않음 (비용·결과 재현성)
+ * ===================================================================== */
+CREATE TABLE SS_AI_GEOMTO_M (
+       GEOMTO_NO           NUMBER(10)              NOT NULL
+     , SAGO_NO             VARCHAR2(15)            NOT NULL
+     , RSLT_CD             VARCHAR2(2)             NOT NULL     /* SS020 01 완료, 02 실패, 03 응답거절 */
+     , MODEL_ID            VARCHAR2(50)                         /* 실제 응답한 모델 (fallback 포함) */
+     , PROMPT_VER          VARCHAR2(20)            NOT NULL     /* 프롬프트 버전 (바꾸면 결과도 바뀜) */
+     , INPUT_HASH          CHAR(64)                NOT NULL     /* 보낸 입력(마스킹 후)의 SHA-256 */
+     , YOYAK               VARCHAR2(2000)                       /* 사고 요약 */
+     , UIGYEON_CHOAN       VARCHAR2(4000)                       /* 심사의견 초안 (사람이 고쳐 쓰는 출발점) */
+     , IN_TOKEN_CNT        NUMBER(8)
+     , OUT_TOKEN_CNT       NUMBER(8)
+     , SOYO_MS             NUMBER(8)                            /* 응답 시간 */
+     , ORYU_MSG            VARCHAR2(500)                        /* 실패 사유 (사용자용, 키·원문 없음) */
+     , INS_ID              VARCHAR2(20)            NOT NULL
+     , INS_DT              DATE          DEFAULT SYSDATE NOT NULL
+     , INS_PGM             VARCHAR2(30)
+     , CONSTRAINT PK_SS_AI_GEOMTO_M PRIMARY KEY (GEOMTO_NO)
+     , CONSTRAINT FK_SS_AI_GEOMTO_M_01 FOREIGN KEY (SAGO_NO) REFERENCES SG_SAGO_M (SAGO_NO)
+);
+
+CREATE INDEX IX_SS_AI_GEOMTO_M_01 ON SS_AI_GEOMTO_M (SAGO_NO, INPUT_HASH);
+CREATE INDEX IX_SS_AI_GEOMTO_M_02 ON SS_AI_GEOMTO_M (INS_DT);
+CREATE SEQUENCE SQ_SS_AI_GEOMTO START WITH 1 INCREMENT BY 1;
+
+/* ---------- AI 검토 항목 (확인 필요 사항 / 추가 서류 / 청구인 확인 질문) ---------- */
+CREATE TABLE SS_AI_GEOMTO_D (
+       GEOMTO_NO           NUMBER(10)              NOT NULL
+     , ITEM_SEQ            NUMBER(3)               NOT NULL
+     , GUBUN_CD            VARCHAR2(2)             NOT NULL     /* SS030 */
+     , JUNGYODO_CD         VARCHAR2(1)                          /* SS040 H/M/L (확인 필요 사항만) */
+     , NAEYONG             VARCHAR2(1000)          NOT NULL
+     , INYONG              VARCHAR2(1000)                       /* 근거로 든 사고 내용 원문 */
+     , INYONG_HWAGIN_YN    CHAR(1)                              /* 인용이 원문에 실제로 있는지 서버가 확인 */
+     , CONSTRAINT PK_SS_AI_GEOMTO_D PRIMARY KEY (GEOMTO_NO, ITEM_SEQ)
+     , CONSTRAINT FK_SS_AI_GEOMTO_D_01 FOREIGN KEY (GEOMTO_NO) REFERENCES SS_AI_GEOMTO_M (GEOMTO_NO)
+);
+
+COMMENT ON TABLE  SS_AI_GEOMTO_D                  IS 'AI 심사 보조 항목';
+COMMENT ON COLUMN SS_AI_GEOMTO_D.INYONG_HWAGIN_YN IS 'N이면 AI가 원문에 없는 문장을 근거로 댄 것 (화면에 경고)';
