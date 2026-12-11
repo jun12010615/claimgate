@@ -20,3 +20,7 @@ server/logs/
 client/**/_Generate_/
 client/**/*.xprj.user
 client/**/cache/
+client/$Geninfo$.geninfo
+client/**/*.bak
+# 투비소프트 기본 테마 (벤더 리소스, Studio에서 재생성 가능 → 재배포하지 않음)
+client/_resource_/_theme_/
