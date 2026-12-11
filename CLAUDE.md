@@ -264,7 +264,7 @@ claimgate/
 | 넥사크로 프레임 | 로그인 · 상단 · 좌측 메뉴 트리 · 홈(Gate 소개) | **Studio에서 로그인·메뉴·로그아웃 확인 완료** |
 | sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | **런타임에서 조회·신규 접수 저장·배정(팝업) 확인 완료** (2026-12-11) |
 | **Gate 2 결재·지급 서버 (ss01_002_t)** | 결재 목록(팀장=자기 팀), 승인(지급 50+지급지시 / 부지급 80), 반려(30, 사유 필수). 멱등키 재요청 시 처음 결과 반환, 사고 행 FOR UPDATE로 결재 직렬화, 금액은 DB 심사 결과, 4-eyes, 고위험 확인 사유 필수, 계좌 검증 | 통합 13 (동시성 2개는 10회 반복) + **Oracle 실서버에서 동시 10요청 × 3회 × 2시나리오 확인** |
-| **ss01_001_t 심사 등록 (서버+화면)** | 사정사 자기 배정 건만(관리자 조회만), 심사 시작 20→30, 저장(30 유지·버전 증가), 저장+결재요청 30→40 한 트랜잭션. **지급예정액은 서버 계산**(지급: 손해−자기부담 / 부지급: 0, 화면은 미리보기만), 자기부담≤손해, 보장한도 이하, 요청 시 결과·의견 필수. 최근 반려 사유 표시 | 통합 15 (전체 흐름 20→30→40→팀장 승인→지급액=심사 금액 포함) + Oracle 실호출 + **HTML5(cgui)+Chrome 확인** (2026-12-11) |
+| **ss01_001_t 심사 등록 (서버+화면)** | 사정사 자기 배정 건만(관리자 조회만), 심사 시작 20→30, 저장(30 유지·버전 증가), 저장+결재요청 30→40 한 트랜잭션. **지급예정액은 서버 계산**(지급: 손해−자기부담 / 부지급: 0, 화면은 미리보기만), 자기부담≤손해, 보장한도 이하, 요청 시 결과·의견 필수. 최근 반려 사유 표시 | 통합 15 (전체 흐름 20→30→40→팀장 승인→지급액=심사 금액 포함) + Oracle 실호출 + HTML5(cgui)+Chrome + **넥사크로 런타임에서 20→30→40→승인→지급 전체 흐름 확인** (2026-12-11) |
 | **ss01_002_t 결재 화면** | 목록·심사 내용·Gate 1 근거·결재 입력, 멱등키(행 선택 시 생성·재시도 시 재사용·성공 시 폐기), 비활성 버튼 회색 | **HTML5(cgui)+Chrome에서 확인** (2026-12-11): 필수 검증 → 승인(지급번호 안내) → 재조회 / "응답 유실 후 재클릭" 재현 시 REPLAY 안내·중복 지급 없음 |
 
 ### ⏳ 다음 할 일 (우선순위 순)
@@ -273,7 +273,7 @@ claimgate/
 2. ~~Gate 2 지급 엔진 서버~~ ✅ (`saveApprove.do` / `saveReject.do` / `selectMain.do`)
 2-1. ~~ss01_002_t 결재 화면~~ ✅ (HTML5로 확인. 넥사크로 런타임(Studio Launch)에서도 한 번 눌러볼 것 · 고위험(H) 결재 대상 샘플은 아직 없음 → ss01_001_t 만들면 화면으로 확인)
    - 멱등키 규칙: 행 선택 시 `"AP-" + SAGO_NO + "-" + 시각 + 난수` 생성 → 실패·무응답 재시도는 같은 키 → 성공 시 폐기. 샘플 결재 대상 `SG2026120500005` (M0001/M0002)
-3. ~~ss01_001_t 심사 등록~~ ✅ (넥사크로 런타임(Studio Launch)에서도 한 번 눌러볼 것: A0001 → SG2026120300003 심사 시작 → 입력 → 결재요청 → M0001 결재)
+3. ~~ss01_001_t 심사 등록~~ ✅ (런타임 확인 완료)
 4. **jg01_001_t 지급 현황·대사 + 일일 대사 배치** — 모의 은행 결과(`JG_EUNHAENG_RSLT_M`) 적재 → 지급지시와 비교 → `JG_DAESA_H`(일치/금액불일치/은행결과누락/지급지시누락). Spring `@Scheduled` 또는 eGov 배치
 5. **제출용 정리 (12/17까지)** — README 완성(아키텍처 그림, ERD 이미지, 화면 캡처, 설계 이유), docs 갱신
 6. 제출 후: 개인정보 접속기록(`CM_JEOPSOK_LOG_H`, 인터셉터 afterCompletion), 엑셀 다운로드, REST 어댑터(같은 Service 재사용), Linux Apache+Tomcat 배포, HTML5 Generate 후 같은 Tomcat(`/cg/ui/`) 배포, **시연 영상(넥사크로 평가판 만료 전)**
@@ -302,7 +302,7 @@ claimgate/
 | H2와 Oracle의 잠금 대기 동작 차이 | 커밋 전 행에 대한 UPDATE를 H2는 기다리지 않고 0건을 줄 때가 있음 → DB 동작에 기대지 말고 `SELECT … FOR UPDATE`로 명시적 직렬화 |
 | Git Bash에서 curl로 한글 파라미터 전송 시 서버 "요청 형식 오류" | 터미널 인코딩이 UTF-8이 아니라 XML이 깨짐 → 수동 호출은 영문 값으로 (서버 문제 아님) |
 | Oracle 실서버로 결재 시험 후 샘플 데이터 복구 | `DELETE FROM JG_JIGEUP_M WHERE SAGO_NO='SG2026120500005'; DELETE FROM SS_SANGTAE_H WHERE SAGO_NO='SG2026120500005' AND HIST_SEQ > 4; UPDATE SG_SAGO_M SET SANGTAE_CD='40', VERSION_NO=0 WHERE SAGO_NO='SG2026120500005'; UPDATE SS_SIMSA_M SET GYEOLJAE_ID=NULL, GYEOLJAE_DT=NULL, UISIM_HWAGIN_SAYU=NULL WHERE SAGO_NO='SG2026120500005'; COMMIT;` |
-| Oracle 실서버로 심사 시험 후 샘플 데이터 복구 | `DELETE FROM SS_SIMSA_M WHERE SAGO_NO IN ('SG2026120300003','SG2026120400004'); DELETE FROM SS_SANGTAE_H WHERE (SAGO_NO='SG2026120300003' AND HIST_SEQ > 2) OR (SAGO_NO='SG2026120400004' AND HIST_SEQ > 3); UPDATE SG_SAGO_M SET SANGTAE_CD='20', VERSION_NO=0 WHERE SAGO_NO='SG2026120300003'; UPDATE SG_SAGO_M SET SANGTAE_CD='30', VERSION_NO=0 WHERE SAGO_NO='SG2026120400004'; COMMIT;` |
+| Oracle 실서버로 심사 시험 후 샘플 데이터 복구 | `DELETE FROM JG_JIGEUP_M WHERE SAGO_NO IN ('SG2026120300003','SG2026120400004'); DELETE FROM SS_SIMSA_M WHERE SAGO_NO IN ('SG2026120300003','SG2026120400004'); DELETE FROM SS_SANGTAE_H WHERE (SAGO_NO='SG2026120300003' AND HIST_SEQ > 2) OR (SAGO_NO='SG2026120400004' AND HIST_SEQ > 3); UPDATE SG_SAGO_M SET SANGTAE_CD='20', VERSION_NO=0 WHERE SAGO_NO='SG2026120300003'; UPDATE SG_SAGO_M SET SANGTAE_CD='30', VERSION_NO=0 WHERE SAGO_NO='SG2026120400004'; COMMIT;` |
 | 넥사크로 BIGDECIMAL 컬럼 값이 `{hi, lo}` 객체 | `nexacro.Decimal`. `String()`·`Number()`는 정상 변환됨 (15자리 확인). 서버 인자로 보낼 때 `String(값)` |
 | 런타임에서 새 화면이 빈 화면 (서버 호출도 없음) | 예전에 띄운 `nexacro.exe`를 닫지 않고 재로그인만 함 → **런타임 창을 완전히 닫고 Generate 후 다시 Launch**. 새 파일(특히 새 폴더)은 Generate 대상인지 확인 (outputs에 `.xfdl.js`가 있어야 함) |
 | **저장 후 재조회해도 옛 목록 (서버 호출 없이 즉시 "성공")** | TypeDefinition의 데이터 Service(`svcurl`)에 `cachelevel`을 안 적으면 **`session`** → 같은 URL 조회 응답을 캐시해서 재사용. **`cachelevel="none"`** 필수 (2026-12-11 수정, 모든 화면 해당). 확인법: 콘솔 `[gfnCallback]` elapse가 수 ms인데 Tomcat access log에 요청이 없음 |
@@ -318,7 +318,7 @@ claimgate/
 ---
 
 ## 7. 마지막 세션 메모 (2026-12-11 밤)
-- **ss01_001_t 심사 등록 완료** (서버+화면, 테스트 114개 통과, Oracle·HTML5 확인). 시험 후 Oracle 샘플 복구해 둠 (`SG2026121100001`은 사용자가 런타임 확인 때 접수한 건, 그대로 둠)
+- **ss01_001_t 심사 등록 완료** (서버+화면, 테스트 114개 통과, Oracle·HTML5·**넥사크로 런타임** 확인). 시험 후 Oracle 샘플 복구해 둠 (`SG2026121100001`은 사용자가 런타임 확인 때 접수한 건, 그대로 둠)
 - ss01_002_t 결재 화면: 브라우저 + **넥사크로 런타임 모두 확인 완료**
 - **공통 버그 수정**: `typedefinition.xml` `svcurl` 서비스 `cachelevel="none"` (재조회가 캐시 응답을 받던 문제)
 - CLI Generate (Studio 없이, 브라우저 검증용) — **PowerShell에서 실행** (Git Bash는 인자가 깨져 도움말만 출력):
