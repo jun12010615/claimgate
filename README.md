@@ -32,13 +32,22 @@
 ## 실행
 
 ```bash
-# 테스트 (H2 Oracle 모드, 운영과 같은 db/*.sql 사용)
+# 1) 테스트 (H2 Oracle 모드, 운영과 같은 db/*.sql 사용)
 cd server
 mvn test
 
-# Oracle XE
-#   db/01_ddl.sql → db/02_seed.sql 실행 (계정 CLAIMGATE)
-#   환경변수 CG_DB_PASSWORD 설정 후 Tomcat 9에 cg.war 배포 → http://localhost:8080/cg/
+# 2) DB (Oracle 21c XE, 서비스 XEPDB1)
+sqlplus system@localhost:1521/XEPDB1 @db/00_create_user.sql <비밀번호>
+sqlplus claimgate@localhost:1521/XEPDB1 @db/01_ddl.sql
+sqlplus claimgate@localhost:1521/XEPDB1 @db/02_seed.sql
+
+# 3) 서버 (Tomcat 9 — javax.servlet 기반이라 Tomcat 10 이상은 불가)
+mvn package -DskipTests          # → target/cg.war
+#    cg.war를 Tomcat 9 webapps/에 복사
+#    bin/setenv.bat 에 JAVA_HOME(17)과 CG_DB_PASSWORD 설정 (저장소에 넣지 않음)
+#    bin/startup.bat → http://localhost:8080/cg/
+
+# 4) 화면: 넥사크로 Studio에서 client/ClaimGate.xprj 열기 → Launch
 ```
 
 샘플 계정 (비밀번호 `1234`): `R0001` 접수담당 / `A0001` 손해사정사 / `M0001` 심사팀장 / `Z0001` 관리자
