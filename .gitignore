@@ -1,0 +1,22 @@
+# 빌드
+server/target/
+server/logs/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 비밀 정보: DB 비밀번호는 환경변수 CG_DB_PASSWORD, 라이선스 파일은 저장소에 넣지 않음
+*.env
+.env*
+**/globals-local.properties
+*.lic
+**/license*.xml
+**/nexacro*license*
+
+# 넥사크로 Studio 생성물
+client/**/_Generate_/
+client/**/*.xprj.user
+client/**/cache/

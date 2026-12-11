@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="LoginMapper">
+
+	<!-- 로그인 사용자 조회 (비밀번호 해시 포함: 서버 내부에서만 사용, 응답 금지) -->
+	<select id="selectUser" parameterType="HashMap" resultType="HashMap">
+		SELECT USER_NO
+		     , USER_NM
+		     , PASSWORD_HASH
+		     , GWONHAN_CD
+		     , TEAM_CD
+		     , LOGIN_FAIL_CNT
+		  FROM CM_USER_M
+		 WHERE USER_NO   = #{USER_NO}
+		   AND SAYONG_YN = 'Y'
+	</select>
+
+	<!-- 로그인 성공: 실패횟수 초기화 -->
+	<update id="updateLoginSuccess" parameterType="HashMap">
+		UPDATE CM_USER_M
+		   SET LOGIN_FAIL_CNT = 0
+		     , LAST_LOGIN_DT  = SYSDATE
+		 WHERE USER_NO = #{USER_NO}
+	</update>
+
+	<!-- 로그인 실패: 실패횟수 +1 -->
+	<update id="updateLoginFail" parameterType="HashMap">
+		UPDATE CM_USER_M
+		   SET LOGIN_FAIL_CNT = LOGIN_FAIL_CNT + 1
+		 WHERE USER_NO = #{USER_NO}
+	</update>
+
+	<!-- 권한별 메뉴 (권한 있는 화면 + 그 상위 메뉴) -->
+	<select id="selectMenu" parameterType="HashMap" resultType="HashMap">
+		SELECT M.MENU_ID
+		     , M.UP_MENU_ID
+		     , M.MENU_NM
+		     , M.MENU_LVL
+		     , M.PGM_ID
+		     , M.FORM_URL
+		  FROM CM_MENU_M M
+		  LEFT OUTER JOIN CM_MENU_M P
+		    ON P.MENU_ID = M.UP_MENU_ID
+		 WHERE M.SAYONG_YN = 'Y'
+		   AND (   EXISTS (SELECT 1
+		                     FROM CM_MENU_AUTH_M A
+		                    WHERE A.MENU_ID    = M.MENU_ID
+		                      AND A.GWONHAN_CD = #{GWONHAN_CD})
+		        OR EXISTS (SELECT 1
+		                     FROM CM_MENU_M C
+		                     JOIN CM_MENU_AUTH_M A
+		                       ON A.MENU_ID = C.MENU_ID
+		                    WHERE C.UP_MENU_ID = M.MENU_ID
+		                      AND C.SAYONG_YN  = 'Y'
+		                      AND A.GWONHAN_CD = #{GWONHAN_CD})
+		       )
+		 ORDER BY NVL(P.SORT_SEQ, M.SORT_SEQ)
+		        , M.MENU_LVL
+		        , M.SORT_SEQ
+	</select>
+
+	<!-- 화면(PGM_ID) 사용 권한 여부: 화면 ID가 URL에 들어가므로 URL만으로 권한 확인 가능 -->
+	<select id="selectPgmAuthCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM CM_MENU_M M
+		  JOIN CM_MENU_AUTH_M A
+		    ON A.MENU_ID = M.MENU_ID
+		 WHERE M.PGM_ID     = #{PGM_ID}
+		   AND M.SAYONG_YN  = 'Y'
+		   AND A.GWONHAN_CD = #{GWONHAN_CD}
+	</select>
+
+</mapper>

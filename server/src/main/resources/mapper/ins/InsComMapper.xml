@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 보험 업무 공통 (상태 이력, 코드 검증) -->
+<mapper namespace="InsComMapper">
+
+	<!--
+		상태 이력 등록
+		HIST_SEQ를 MAX+1로 구해도 되는 이유: 이 INSERT는 항상 같은 트랜잭션에서
+		SG_SAGO_M 해당 행을 UPDATE한 뒤에 실행된다 → 그 행 잠금이 같은 사고의 동시 이력 등록을 직렬화함
+	-->
+	<insert id="insertSangtaeHist" parameterType="HashMap">
+		INSERT INTO SS_SANGTAE_H (
+		       SAGO_NO
+		     , HIST_SEQ
+		     , BEFORE_SANGTAE_CD
+		     , AFTER_SANGTAE_CD
+		     , SAYU
+		     , CHURI_ID
+		     , CHURI_DT
+		     , CHURI_PGM
+		) VALUES (
+		       #{SAGO_NO}
+		     , (SELECT NVL(MAX(HIST_SEQ), 0) + 1 FROM SS_SANGTAE_H WHERE SAGO_NO = #{SAGO_NO})
+		     , #{BEFORE_SANGTAE_CD}
+		     , #{AFTER_SANGTAE_CD}
+		     , #{SAYU}
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , 'N' || #{PGM_ID}
+		)
+	</insert>
+
+	<!-- 공통코드 유효 여부 -->
+	<select id="selectCodeCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM CM_CODE_C
+		 WHERE GROUP_CD  = #{GROUP_CD}
+		   AND COM_CD    = #{COM_CD}
+		   AND SAYONG_YN = 'Y'
+	</select>
+
+</mapper>

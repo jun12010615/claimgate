@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+	<!-- 단위 테스트에서는 이 파일 대신 H2(Oracle 모드) 데이터소스를 쓴다 -->
+	<bean id="dataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
+		<property name="driverClassName" value="${db.driver}"/>
+		<property name="jdbcUrl"         value="${db.url}"/>
+		<property name="username"        value="${db.username}"/>
+		<property name="password"        value="${db.password}"/>
+		<property name="maximumPoolSize" value="10"/>
+		<property name="poolName"        value="claimgate"/>
+	</bean>
+</beans>

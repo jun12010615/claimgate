@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+	<settings>
+		<!-- Oracle에 null 파라미터를 넘길 때 필요 (없으면 '부적합한 열 유형: 1111') -->
+		<setting name="jdbcTypeForNull"          value="NULL"/>
+		<!-- 값이 null인 컬럼도 Map에 키를 남김 → 넥사크로 Dataset 컬럼 누락 방지 -->
+		<setting name="callSettersOnNulls"       value="true"/>
+		<!-- 컬럼명 대문자 그대로 (넥사크로 컬럼 ID와 일치) -->
+		<setting name="mapUnderscoreToCamelCase" value="false"/>
+		<setting name="defaultStatementTimeout"  value="30"/>
+	</settings>
+</configuration>

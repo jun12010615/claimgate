@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	사고 접수·배정 (sg01_001_t)
+	- 수정/취소는 "기대한 상태 + 조회 시점 버전"일 때만 반영 (WHERE SANGTAE_CD, VERSION_NO)
+	- 등록자·수정자는 세션 사용자만 (#{session.USER_NO})
+-->
+<mapper namespace="sg01_001_tMapper">
+
+	<!-- 메인 조회 -->
+	<select id="selectMain" parameterType="HashMap" resultType="HashMap">
+		SELECT S.SAGO_NO
+		     , S.JEUNGGWON_NO
+		     , S.PIBOHEOMJA_NM
+		     , REGEXP_REPLACE(S.PIBOHEOMJA_TEL, '-[0-9]{3,4}-', '-****-') AS PIBOHEOMJA_TEL_MASK   /* 연락처 마스킹 */
+		     , S.SAGO_DT
+		     , S.JEOPSU_DT
+		     , S.SAGO_YUHYEONG_CD
+		     , S.SAGO_NAEYONG
+		     , S.CHEONGGU_AMT
+		     , S.SANGTAE_CD
+		     , S.DAMDANG_NO
+		     , U.USER_NM                                      AS DAMDANG_NM
+		     , TO_CHAR(S.BAEJEONG_DT, 'YYYYMMDDHH24MISS')     AS BAEJEONG_DT
+		     , S.VERSION_NO
+		  FROM SG_SAGO_M S
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = S.DAMDANG_NO
+		 WHERE S.JEOPSU_DT BETWEEN #{JEOPSU_DT_FROM} AND #{JEOPSU_DT_TO}      /* 접수일자 */
+		<if test='SANGTAE_CD != null and SANGTAE_CD != ""'>
+		   AND S.SANGTAE_CD = #{SANGTAE_CD}                                      /* 상태 */
+		</if>
+		<if test='SANGTAE_CD == null or SANGTAE_CD == ""'>
+		   AND S.SANGTAE_CD <![CDATA[<>]]> '99'                                  /* 전체 조회 시 접수취소 제외 */
+		</if>
+		<if test='SAGO_YUHYEONG_CD != null and SAGO_YUHYEONG_CD != ""'>
+		   AND S.SAGO_YUHYEONG_CD = #{SAGO_YUHYEONG_CD}                          /* 사고유형 */
+		</if>
+		<if test='PIBOHEOMJA_NM != null and PIBOHEOMJA_NM != ""'>
+		   AND S.PIBOHEOMJA_NM LIKE #{PIBOHEOMJA_NM} || '%'                      /* 피보험자명 (앞부분 일치) */
+		</if>
+		<if test='MI_BAEJEONG_YN == "Y"'>
+		   AND S.DAMDANG_NO IS NULL                                              /* 미배정만 */
+		</if>
+		 ORDER BY S.JEOPSU_DT DESC
+		        , S.SAGO_NO   DESC
+	</select>
+
+	<!-- 저장 전 현재값 (변경 항목은 클라이언트 원본값이 아니라 DB 현재값과 비교) -->
+	<select id="selectSago" parameterType="HashMap" resultType="HashMap">
+		SELECT SAGO_NO
+		     , JEUNGGWON_NO
+		     , PIBOHEOMJA_NM
+		     , SAGO_DT
+		     , SAGO_YUHYEONG_CD
+		     , SAGO_NAEYONG
+		     , CHEONGGU_AMT
+		     , SANGTAE_CD
+		     , DAMDANG_NO
+		     , VERSION_NO
+		  FROM SG_SAGO_M
+		 WHERE SAGO_NO = #{SAGO_NO}
+	</select>
+
+	<!-- 신규 사고번호: SG + 서버일자 + 5자리 -->
+	<select id="selectNewSagoNo" resultType="HashMap">
+		SELECT 'SG' || TO_CHAR(SYSDATE, 'YYYYMMDD') || LPAD(MOD(SQ_SG_SAGO.NEXTVAL, 100000), 5, '0') AS SAGO_NO
+		     , TO_CHAR(SYSDATE, 'YYYYMMDD')                                                          AS TODAY
+		  FROM DUAL
+	</select>
+
+	<!-- 배정 가능한 손해사정사인지 (팀장은 자기 팀만) -->
+	<select id="selectSajeongsaCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM CM_USER_M
+		 WHERE USER_NO    = #{DAMDANG_NO}
+		   AND GWONHAN_CD = '02'
+		   AND SAYONG_YN  = 'Y'
+		<if test='session.GWONHAN_CD == "03"'>
+		   AND TEAM_CD    = #{session.TEAM_CD}
+		</if>
+	</select>
+
+	<!-- 등록 -->
+	<insert id="insertMain" parameterType="HashMap">
+		INSERT INTO SG_SAGO_M (
+		       SAGO_NO
+		     , JEUNGGWON_NO
+		     , PIBOHEOMJA_NM
+		     , PIBOHEOMJA_TEL
+		     , SAGO_DT
+		     , JEOPSU_DT
+		     , SAGO_YUHYEONG_CD
+		     , SAGO_NAEYONG
+		     , CHEONGGU_AMT
+		     , SANGTAE_CD
+		     , VERSION_NO
+		     , INS_ID,  INS_DT,  INS_PGM
+		     , UPD_ID,  UPD_DT,  UPD_PGM
+		) VALUES (
+		       #{SAGO_NO}
+		     , #{JEUNGGWON_NO}
+		     , #{PIBOHEOMJA_NM}
+		     , #{PIBOHEOMJA_TEL}
+		     , #{SAGO_DT}
+		     , #{JEOPSU_DT}
+		     , #{SAGO_YUHYEONG_CD}
+		     , #{SAGO_NAEYONG}
+		     , #{CHEONGGU_AMT}
+		     , '10'
+		     , 0
+		     , #{session.USER_NO}, SYSDATE, 'N' || #{PGM_ID}
+		     , #{session.USER_NO}, SYSDATE, 'N' || #{PGM_ID}
+		)
+	</insert>
+
+	<!-- 수정 (접수내용 수정 / 배정·재배정). 기대 상태 + 버전이 맞을 때만 1건 반영 -->
+	<update id="updateMain" parameterType="HashMap">
+		UPDATE SG_SAGO_M
+		   SET UPD_ID     = #{session.USER_NO}
+		     , UPD_DT     = SYSDATE
+		     , UPD_PGM    = 'N' || #{PGM_ID}
+		     , VERSION_NO = VERSION_NO + 1
+		<if test='CONTENT_CHG_YN == "Y"'>
+		     , JEUNGGWON_NO     = #{JEUNGGWON_NO}
+		     , PIBOHEOMJA_NM    = #{PIBOHEOMJA_NM}
+		     , SAGO_DT          = #{SAGO_DT}
+		     , SAGO_YUHYEONG_CD = #{SAGO_YUHYEONG_CD}
+		     , SAGO_NAEYONG     = #{SAGO_NAEYONG}
+		     , CHEONGGU_AMT     = #{CHEONGGU_AMT}
+		</if>
+		<if test='DAMDANG_CHG_YN == "Y"'>
+		     , DAMDANG_NO       = #{DAMDANG_NO}
+		     , BAEJEONG_DT      = SYSDATE
+		     , SANGTAE_CD       = #{AFTER_SANGTAE_CD}
+		</if>
+		 WHERE SAGO_NO    = #{SAGO_NO}
+		   AND SANGTAE_CD = #{BEFORE_SANGTAE_CD}     /* 기대한 상태일 때만 */
+		   AND VERSION_NO = #{VERSION_NO}            /* 조회 시점 버전일 때만 (낙관적 락) */
+	</update>
+
+	<!-- 접수취소 (10 → 99). 물리 삭제하지 않음: 감사 추적 유지 -->
+	<update id="updateChwiso" parameterType="HashMap">
+		UPDATE SG_SAGO_M
+		   SET SANGTAE_CD = '99'
+		     , VERSION_NO = VERSION_NO + 1
+		     , UPD_ID     = #{session.USER_NO}
+		     , UPD_DT     = SYSDATE
+		     , UPD_PGM    = 'N' || #{PGM_ID}
+		 WHERE SAGO_NO    = #{SAGO_NO}
+		   AND SANGTAE_CD = '10'
+		   AND VERSION_NO = #{VERSION_NO}
+	</update>
+
+</mapper>

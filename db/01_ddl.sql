@@ -1,0 +1,251 @@
+/* =====================================================================
+ * ClaimGate DDL
+ *  - Oracle 21c XE 기준. 단위 테스트(H2 Oracle 모드)도 이 파일을 그대로 실행한다.
+ *    → PL/SQL(함수·프로시저)은 이 파일에 넣지 않는다 (03_function.sql)
+ *  - 스키마는 단일 계정(CLAIMGATE). 업무 구분은 테이블 접두어(CM/GY/SG/SS/JG)로 한다.
+ *  - 감사 컬럼 INS_ID/UPD_ID는 서버 세션 사용자만 넣는다 (클라이언트 값 금지)
+ * ===================================================================== */
+
+/* ---------- 공통코드 ---------- */
+CREATE TABLE CM_CODE_C (
+       GROUP_CD       VARCHAR2(10)              NOT NULL
+     , COM_CD         VARCHAR2(20)              NOT NULL
+     , CD_NM          VARCHAR2(100)             NOT NULL
+     , SORT_SEQ       NUMBER(5)     DEFAULT 0   NOT NULL
+     , SAYONG_YN      CHAR(1)       DEFAULT 'Y' NOT NULL
+     , INS_ID         VARCHAR2(20)
+     , INS_DT         DATE          DEFAULT SYSDATE
+     , INS_PGM        VARCHAR2(30)
+     , UPD_ID         VARCHAR2(20)
+     , UPD_DT         DATE          DEFAULT SYSDATE
+     , UPD_PGM        VARCHAR2(30)
+     , CONSTRAINT PK_CM_CODE_C PRIMARY KEY (GROUP_CD, COM_CD)
+     , CONSTRAINT CK_CM_CODE_C_YN CHECK (SAYONG_YN IN ('Y', 'N'))
+);
+
+/* ---------- 사용자 ---------- */
+CREATE TABLE CM_USER_M (
+       USER_NO        VARCHAR2(20)              NOT NULL
+     , USER_NM        VARCHAR2(50)              NOT NULL
+     , PASSWORD_HASH  VARCHAR2(100)             NOT NULL      /* BCrypt */
+     , GWONHAN_CD     VARCHAR2(2)               NOT NULL      /* CM010 */
+     , TEAM_CD        VARCHAR2(10)                            /* CM020 */
+     , LOGIN_FAIL_CNT NUMBER(2)     DEFAULT 0   NOT NULL      /* 5회 이상이면 잠금 */
+     , LAST_LOGIN_DT  DATE
+     , SAYONG_YN      CHAR(1)       DEFAULT 'Y' NOT NULL
+     , INS_ID         VARCHAR2(20)
+     , INS_DT         DATE          DEFAULT SYSDATE
+     , INS_PGM        VARCHAR2(30)
+     , UPD_ID         VARCHAR2(20)
+     , UPD_DT         DATE          DEFAULT SYSDATE
+     , UPD_PGM        VARCHAR2(30)
+     , CONSTRAINT PK_CM_USER_M PRIMARY KEY (USER_NO)
+);
+
+/* ---------- 메뉴 / 메뉴 권한 ---------- */
+CREATE TABLE CM_MENU_M (
+       MENU_ID        VARCHAR2(20)              NOT NULL
+     , UP_MENU_ID     VARCHAR2(20)
+     , MENU_NM        VARCHAR2(100)             NOT NULL
+     , MENU_LVL       NUMBER(2)                 NOT NULL
+     , PGM_ID         VARCHAR2(30)                            /* 화면 ID */
+     , FORM_URL       VARCHAR2(200)                           /* ins::sg/sg01/sg01_001_t.xfdl */
+     , SORT_SEQ       NUMBER(5)     DEFAULT 0   NOT NULL
+     , SAYONG_YN      CHAR(1)       DEFAULT 'Y' NOT NULL
+     , CONSTRAINT PK_CM_MENU_M PRIMARY KEY (MENU_ID)
+);
+
+CREATE TABLE CM_MENU_AUTH_M (
+       MENU_ID        VARCHAR2(20)              NOT NULL
+     , GWONHAN_CD     VARCHAR2(2)               NOT NULL
+     , CONSTRAINT PK_CM_MENU_AUTH_M PRIMARY KEY (MENU_ID, GWONHAN_CD)
+);
+
+/* ---------- 개인정보 접속기록 (누가, 언제, 어떤 화면에서, 어떤 조건으로) ---------- */
+CREATE TABLE CM_JEOPSOK_LOG_H (
+       LOG_SEQ        NUMBER(18)                NOT NULL
+     , USER_NO        VARCHAR2(20)              NOT NULL
+     , PGM_ID         VARCHAR2(30)
+     , REQ_URL        VARCHAR2(200)             NOT NULL
+     , JOHOE_JOGEON   VARCHAR2(1000)                          /* 조회조건 (민감값 마스킹) */
+     , CLIENT_IP      VARCHAR2(45)
+     , JEOPSOK_DT     DATE          DEFAULT SYSDATE NOT NULL
+     , CONSTRAINT PK_CM_JEOPSOK_LOG_H PRIMARY KEY (LOG_SEQ)
+);
+CREATE SEQUENCE SQ_CM_JEOPSOK_LOG START WITH 1 INCREMENT BY 1;
+
+/* ---------- 보험 계약 (증권). 접수 시 증권 유효성 검증 + Gate 1 룰(계약일, 보장한도)에 사용 ---------- */
+CREATE TABLE GY_GYEYAK_M (
+       JEUNGGWON_NO      VARCHAR2(20)             NOT NULL     /* 증권번호 */
+     , SANGPUM_GB        VARCHAR2(2)              NOT NULL     /* 상품구분 = 사고유형 SG020 */
+     , GYEYAKJA_NM       VARCHAR2(50)             NOT NULL     /* 계약자 */
+     , PIBOHEOMJA_NM     VARCHAR2(50)             NOT NULL     /* 피보험자 */
+     , GYEYAK_DT         CHAR(8)                  NOT NULL     /* 계약일 */
+     , BOJANG_START_DT   CHAR(8)                  NOT NULL     /* 보장 시작일 */
+     , BOJANG_END_DT     CHAR(8)                  NOT NULL     /* 보장 종료일 */
+     , BOJANG_HANDO_AMT  NUMBER(15)               NOT NULL     /* 보장한도 (원) */
+     , INS_ID            VARCHAR2(20)
+     , INS_DT            DATE          DEFAULT SYSDATE
+     , INS_PGM           VARCHAR2(30)
+     , UPD_ID            VARCHAR2(20)
+     , UPD_DT            DATE          DEFAULT SYSDATE
+     , UPD_PGM           VARCHAR2(30)
+     , CONSTRAINT PK_GY_GYEYAK_M PRIMARY KEY (JEUNGGWON_NO)
+     , CONSTRAINT CK_GY_GYEYAK_M_DT  CHECK (BOJANG_START_DT <= BOJANG_END_DT)
+     , CONSTRAINT CK_GY_GYEYAK_M_AMT CHECK (BOJANG_HANDO_AMT > 0)
+);
+
+/* ---------- Gate 1: 사기 의심 룰 (임계값·점수를 테이블로 → 배포 없이 운영자가 조정) ---------- */
+CREATE TABLE SG_UISIM_RULE_C (
+       RULE_CD           VARCHAR2(10)             NOT NULL     /* R01, R02 ... */
+     , RULE_NM           VARCHAR2(100)            NOT NULL
+     , RULE_DESC         VARCHAR2(500)
+     , JEOMSU            NUMBER(3)                NOT NULL     /* 해당 시 점수 */
+     , GIJUN_VAL1        NUMBER(15)                            /* 임계값 1 (룰마다 의미 다름, RULE_DESC 참고) */
+     , GIJUN_VAL2        NUMBER(15)                            /* 임계값 2 */
+     , SAYONG_YN         CHAR(1)       DEFAULT 'Y' NOT NULL
+     , INS_ID            VARCHAR2(20)
+     , INS_DT            DATE          DEFAULT SYSDATE
+     , INS_PGM           VARCHAR2(30)
+     , UPD_ID            VARCHAR2(20)
+     , UPD_DT            DATE          DEFAULT SYSDATE
+     , UPD_PGM           VARCHAR2(30)
+     , CONSTRAINT PK_SG_UISIM_RULE_C PRIMARY KEY (RULE_CD)
+     , CONSTRAINT CK_SG_UISIM_RULE_C_JEOMSU CHECK (JEOMSU BETWEEN 0 AND 100)
+);
+
+/* ---------- 사고 접수 ---------- */
+CREATE TABLE SG_SAGO_M (
+       SAGO_NO           VARCHAR2(15)             NOT NULL     /* SG + YYYYMMDD + 5자리 */
+     , JEUNGGWON_NO      VARCHAR2(20)             NOT NULL     /* 증권번호 */
+     , PIBOHEOMJA_NM     VARCHAR2(50)             NOT NULL     /* 피보험자명 */
+     , PIBOHEOMJA_TEL    VARCHAR2(20)                          /* 연락처 (화면에는 마스킹) */
+     , SAGO_DT           CHAR(8)                  NOT NULL     /* 사고일자 */
+     , JEOPSU_DT         CHAR(8)                  NOT NULL     /* 접수일자 */
+     , SAGO_YUHYEONG_CD  VARCHAR2(2)              NOT NULL     /* SG020 */
+     , SAGO_NAEYONG      VARCHAR2(1000)
+     , CHEONGGU_AMT      NUMBER(15)    DEFAULT 0  NOT NULL     /* 청구금액 (원) */
+     , SANGTAE_CD        VARCHAR2(2)   DEFAULT '10' NOT NULL   /* SG010 */
+     , DAMDANG_NO        VARCHAR2(20)                          /* 배정 손해사정사 */
+     , BAEJEONG_DT       DATE
+     , UISIM_JEOMSU      NUMBER(3)     DEFAULT 0  NOT NULL     /* Gate 1 의심 점수 합 */
+     , UISIM_DEUNGGEUP_CD CHAR(1)      DEFAULT 'L' NOT NULL    /* SG030 L 정상, M 주의, H 고위험 */
+     , VERSION_NO        NUMBER(10)    DEFAULT 0  NOT NULL     /* 낙관적 락 */
+     , INS_ID            VARCHAR2(20)
+     , INS_DT            DATE          DEFAULT SYSDATE
+     , INS_PGM           VARCHAR2(30)
+     , UPD_ID            VARCHAR2(20)
+     , UPD_DT            DATE          DEFAULT SYSDATE
+     , UPD_PGM           VARCHAR2(30)
+     , CONSTRAINT PK_SG_SAGO_M PRIMARY KEY (SAGO_NO)
+     , CONSTRAINT FK_SG_SAGO_M_01 FOREIGN KEY (JEUNGGWON_NO) REFERENCES GY_GYEYAK_M (JEUNGGWON_NO)
+     , CONSTRAINT CK_SG_SAGO_M_AMT CHECK (CHEONGGU_AMT >= 0)
+     , CONSTRAINT CK_SG_SAGO_M_DT  CHECK (SAGO_DT <= JEOPSU_DT)
+     , CONSTRAINT CK_SG_SAGO_M_UISIM CHECK (UISIM_DEUNGGEUP_CD IN ('L', 'M', 'H'))
+);
+/* R02 반복 청구 조회용 */
+CREATE INDEX IX_SG_SAGO_M_03 ON SG_SAGO_M (JEUNGGWON_NO, SAGO_DT);
+CREATE INDEX IX_SG_SAGO_M_01 ON SG_SAGO_M (SANGTAE_CD, JEOPSU_DT);
+CREATE INDEX IX_SG_SAGO_M_02 ON SG_SAGO_M (DAMDANG_NO, SANGTAE_CD);
+CREATE SEQUENCE SQ_SG_SAGO START WITH 1 INCREMENT BY 1;
+
+COMMENT ON TABLE  SG_SAGO_M            IS '사고 접수 마스터';
+COMMENT ON COLUMN SG_SAGO_M.VERSION_NO IS '수정할 때마다 +1. 조회 시점 버전과 다르면 저장 거부';
+
+/* ---------- Gate 1: 룰 평가 결과 (룰별 점수 + 근거 문장). 접수 내용이 바뀌면 다시 평가 ---------- */
+CREATE TABLE SG_UISIM_H (
+       SAGO_NO           VARCHAR2(15)             NOT NULL
+     , RULE_CD           VARCHAR2(10)             NOT NULL
+     , JEOMSU            NUMBER(3)                NOT NULL
+     , GEUNGEO           VARCHAR2(500)            NOT NULL     /* 근거: "계약 후 12일 만에 발생한 사고" */
+     , PYEONGGA_DT       DATE          DEFAULT SYSDATE NOT NULL
+     , CONSTRAINT PK_SG_UISIM_H PRIMARY KEY (SAGO_NO, RULE_CD)
+     , CONSTRAINT FK_SG_UISIM_H_01 FOREIGN KEY (SAGO_NO) REFERENCES SG_SAGO_M (SAGO_NO)
+     , CONSTRAINT FK_SG_UISIM_H_02 FOREIGN KEY (RULE_CD) REFERENCES SG_UISIM_RULE_C (RULE_CD)
+);
+
+/* ---------- 심사 (사고 1건당 1건) ---------- */
+CREATE TABLE SS_SIMSA_M (
+       SAGO_NO             VARCHAR2(15)            NOT NULL
+     , SONHAE_AMT          NUMBER(15)    DEFAULT 0 NOT NULL    /* 손해액 */
+     , JAGI_BUDAM_AMT      NUMBER(15)    DEFAULT 0 NOT NULL    /* 자기부담금 */
+     , JIGEUP_YEJEONG_AMT  NUMBER(15)    DEFAULT 0 NOT NULL    /* 지급예정액 = 손해액 - 자기부담금 (서버 계산) */
+     , SIMSA_GYEOLGWA_CD   VARCHAR2(2)                         /* SS010 01 지급, 02 부지급 */
+     , SIMSA_UIGYEON       VARCHAR2(2000)                      /* 심사의견 */
+     , SIMSA_ID            VARCHAR2(20)                        /* 심사자 */
+     , SIMSA_DT            DATE
+     , UISIM_HWAGIN_SAYU   VARCHAR2(1000)                      /* Gate 1 고위험 건 결재 시 확인 사유 (필수) */
+     , GYEOLJAE_ID         VARCHAR2(20)                        /* 결재자 (심사자와 달라야 함) */
+     , GYEOLJAE_DT         DATE
+     , INS_ID              VARCHAR2(20)
+     , INS_DT              DATE          DEFAULT SYSDATE
+     , INS_PGM             VARCHAR2(30)
+     , UPD_ID              VARCHAR2(20)
+     , UPD_DT              DATE          DEFAULT SYSDATE
+     , UPD_PGM             VARCHAR2(30)
+     , CONSTRAINT PK_SS_SIMSA_M PRIMARY KEY (SAGO_NO)
+     , CONSTRAINT FK_SS_SIMSA_M_01 FOREIGN KEY (SAGO_NO) REFERENCES SG_SAGO_M (SAGO_NO)
+     , CONSTRAINT CK_SS_SIMSA_M_AMT CHECK (JIGEUP_YEJEONG_AMT >= 0 AND JAGI_BUDAM_AMT >= 0)
+     , CONSTRAINT CK_SS_SIMSA_M_4EYES CHECK (GYEOLJAE_ID IS NULL OR GYEOLJAE_ID <> SIMSA_ID)
+);
+
+/* ---------- 상태 이력 (모든 상태 전이 기록) ---------- */
+CREATE TABLE SS_SANGTAE_H (
+       SAGO_NO             VARCHAR2(15)            NOT NULL
+     , HIST_SEQ            NUMBER(5)               NOT NULL
+     , BEFORE_SANGTAE_CD   VARCHAR2(2)
+     , AFTER_SANGTAE_CD    VARCHAR2(2)             NOT NULL
+     , SAYU                VARCHAR2(500)                       /* 반려·재배정 사유 */
+     , CHURI_ID            VARCHAR2(20)            NOT NULL
+     , CHURI_DT            DATE          DEFAULT SYSDATE NOT NULL
+     , CHURI_PGM           VARCHAR2(30)
+     , CONSTRAINT PK_SS_SANGTAE_H PRIMARY KEY (SAGO_NO, HIST_SEQ)
+);
+
+/* ---------- 지급 (사고 1건당 1건, 멱등키) ---------- */
+CREATE TABLE JG_JIGEUP_M (
+       JIGEUP_NO           VARCHAR2(15)            NOT NULL     /* JG + YYYYMMDD + 5자리 */
+     , SAGO_NO             VARCHAR2(15)            NOT NULL
+     , IDEM_KEY            VARCHAR2(64)            NOT NULL     /* 멱등키 (재시도·더블클릭 방지) */
+     , JIGEUP_AMT          NUMBER(15)              NOT NULL
+     , EUNHAENG_CD         VARCHAR2(3)                          /* CM030 */
+     , GYEJWA_NO           VARCHAR2(30)                         /* 화면·로그에는 마스킹 */
+     , YEGEUMJU_NM         VARCHAR2(50)
+     , JIGEUP_SANGTAE_CD   VARCHAR2(2)   DEFAULT '01' NOT NULL  /* JG010 */
+     , JISI_DT             DATE          DEFAULT SYSDATE NOT NULL
+     , WANRYO_DT           DATE
+     , INS_ID              VARCHAR2(20)
+     , INS_DT              DATE          DEFAULT SYSDATE
+     , INS_PGM             VARCHAR2(30)
+     , UPD_ID              VARCHAR2(20)
+     , UPD_DT              DATE          DEFAULT SYSDATE
+     , UPD_PGM             VARCHAR2(30)
+     , CONSTRAINT PK_JG_JIGEUP_M PRIMARY KEY (JIGEUP_NO)
+     , CONSTRAINT UK_JG_JIGEUP_M_SAGO UNIQUE (SAGO_NO)
+     , CONSTRAINT UK_JG_JIGEUP_M_IDEM UNIQUE (IDEM_KEY)
+     , CONSTRAINT FK_JG_JIGEUP_M_01 FOREIGN KEY (SAGO_NO) REFERENCES SG_SAGO_M (SAGO_NO)
+     , CONSTRAINT CK_JG_JIGEUP_M_AMT CHECK (JIGEUP_AMT > 0)
+);
+CREATE SEQUENCE SQ_JG_JIGEUP START WITH 1 INCREMENT BY 1;
+
+/* ---------- 은행 처리결과 (모의 은행 연동 결과 적재) ---------- */
+CREATE TABLE JG_EUNHAENG_RSLT_M (
+       GEORAE_NO           VARCHAR2(30)            NOT NULL     /* 은행 거래번호 */
+     , JIGEUP_NO           VARCHAR2(15)            NOT NULL
+     , CHEORI_AMT          NUMBER(15)              NOT NULL
+     , CHEORI_DT           CHAR(8)                 NOT NULL
+     , RSLT_CD             VARCHAR2(2)             NOT NULL     /* 00 성공, 그 외 실패 */
+     , INS_DT              DATE          DEFAULT SYSDATE
+     , CONSTRAINT PK_JG_EUNHAENG_RSLT_M PRIMARY KEY (GEORAE_NO)
+);
+
+/* ---------- 일일 대사 결과 ---------- */
+CREATE TABLE JG_DAESA_H (
+       DAESA_DT            CHAR(8)                 NOT NULL
+     , JIGEUP_NO           VARCHAR2(15)            NOT NULL
+     , JISI_AMT            NUMBER(15)                           /* 지급지시 금액 */
+     , CHEORI_AMT          NUMBER(15)                           /* 은행 처리 금액 */
+     , DAESA_GYEOLGWA_CD   VARCHAR2(2)             NOT NULL     /* JG020 */
+     , INS_DT              DATE          DEFAULT SYSDATE
+     , CONSTRAINT PK_JG_DAESA_H PRIMARY KEY (DAESA_DT, JIGEUP_NO)
+);

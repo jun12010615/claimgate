@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+	<!--
+		H2 Oracle 호환 모드. 운영과 같은 DDL/시드 파일(db/*.sql)을 테스트마다 다시 실행한다 (NxTestSupport.resetDb).
+		테스트 메서드에 @Transactional을 걸지 않는 이유: 서비스 트랜잭션이 테스트 트랜잭션에 합류하면
+		"저장 실패 시 전체 롤백"을 실제로 검증할 수 없다.
+	-->
+	<bean id="dataSource" class="org.springframework.jdbc.datasource.SimpleDriverDataSource">
+		<property name="driverClass" value="org.h2.Driver"/>
+		<property name="url"         value="jdbc:h2:mem:claimgate;MODE=Oracle;DB_CLOSE_DELAY=-1"/>
+		<property name="username"    value="sa"/>
+		<property name="password"    value=""/>
+	</bean>
+
+	<bean id="jdbcTemplate" class="org.springframework.jdbc.core.JdbcTemplate">
+		<constructor-arg ref="dataSource"/>
+	</bean>
+</beans>
