@@ -64,6 +64,108 @@ curl -s -c /tmp/c -H "Content-Type: text/xml" --data-binary "${X}<Parameter id=\
 
 ---
 
+## 2-1. 처음 실행하는 사람을 위한 매뉴얼 (이 PC 기준)
+
+> 설치는 이미 끝나 있음 (Oracle XE, Tomcat 9, JDK 17, 넥사크로 Studio). 아래 순서대로 켜기만 하면 된다.
+
+### ① DB(Oracle) 켜져 있는지 확인
+Oracle은 Windows 서비스라 **PC를 켜면 자동으로 실행**된다. 따로 켤 필요 없음.
+- 확인: `Win + R` → `services.msc` → `OracleServiceXE`와 `OracleOraDB21Home1TNSListener`가 **"실행 중"**
+- 멈춰 있으면: 각각 우클릭 → **시작** (Listener 먼저, 그다음 ServiceXE)
+
+### ② 서버(Tomcat) 켜기
+1. `C:\JSP\apache-tomcat-9.0.125\bin\startup.bat` 더블클릭
+2. 검은 창이 뜨고 마지막 줄에 **"서버가 [xxxx] 밀리초 내에 시작되었습니다"**가 나오면 준비 완료 (5초 정도)
+3. 확인: 브라우저에서 `http://localhost:8080/` → 고양이 페이지가 뜨면 Tomcat 정상
+4. 끌 때: 같은 폴더의 `shutdown.bat` (검은 창을 X로 닫아도 꺼지지만 shutdown.bat 권장)
+
+> ⚠️ `C:\JSP\apache-tomcat-10.1.53`(Tomcat 10)은 이 프로젝트에서 **동작하지 않음**. 둘을 동시에 켜면 8080 포트 충돌.
+> DB 비밀번호는 `bin\setenv.bat`의 `CG_DB_PASSWORD`에서 읽는다 (저장소에 없음).
+
+### ③ 서버 코드를 고쳤을 때 (다시 배포)
+```bash
+cd /c/Users/user/projects/claimgate/server
+export JAVA_HOME="/c/Program Files/Zulu/zulu-17"
+"/c/Program Files/JetBrains/IntelliJ IDEA 2023.3.2/plugins/maven/lib/maven3/bin/mvn" -B -q package -DskipTests
+cp target/cg.war /c/JSP/apache-tomcat-9.0.125/webapps/
+```
+Tomcat이 켜진 상태면 `cg.war`가 바뀐 걸 감지해 **10초 안에 자동으로 다시 배포**한다 (검은 창에 "배치가 완료되었습니다" 로그).
+IntelliJ에서 하려면: 오른쪽 Maven 탭 → `claimgate > Lifecycle > package` 더블클릭 → `server\target\cg.war` 복사.
+
+### ④ 화면(넥사크로) 실행
+1. 넥사크로 Studio → `File > Open Project` → `C:\Users\user\projects\claimgate\client\ClaimGate.xprj`
+2. 화면 파일을 새로 만들었거나 밖에서 수정했으면 **`Generate > Application`** (전체 생성)
+3. 툴바의 **Launch**로 실행 (웹 브라우저가 아니라 **넥사크로 런타임**으로)
+4. 로그인: `R0001`(접수담당) / `M0001`(심사팀장) / `A0001`(손해사정사) / `Z0001`(관리자), 비밀번호 `1234`
+
+> ⚠️ 화면을 고친 뒤에는 **떠 있는 런타임 창을 완전히 닫고** 다시 Launch. 창을 둔 채 재로그인만 하면 옛날 화면이 그대로 남아 빈 화면이 될 수 있다.
+
+### ⑤ 잘 안 될 때
+| 증상 | 확인 |
+|---|---|
+| 로그인 시 "서버와 통신하지 못했습니다" | Tomcat이 켜져 있는지(②), `http://localhost:8080/cg/`가 응답하는지 |
+| 로그인 시 "서버 오류 (오류번호: xxxx)" | Tomcat 검은 창이나 `C:\JSP\apache-tomcat-9.0.125\logs\catalina.*.log`에서 같은 오류번호 검색. DB 연결 오류면 ①과 `setenv.bat` 비밀번호 확인 |
+| 메뉴를 눌러도 빈 화면 | 런타임 창 닫고 Generate → Launch (④ 경고) |
+| 세션이 만료되었습니다 | Tomcat을 재시작하면 세션이 사라짐 → 다시 로그인 |
+| 계정이 잠겼습니다 | 비밀번호 5회 실패. SQL Developer에서 `UPDATE CM_USER_M SET LOGIN_FAIL_CNT = 0 WHERE USER_NO = '사번'; COMMIT;` |
+
+### ⑥ SQL Developer로 DB 보기
+**접속 만들기 (처음 한 번)**
+1. SQL Developer 실행 → 왼쪽 "접속" 패널의 **녹색 ＋** (새 접속)
+2. 입력:
+
+| 항목 | 값 |
+|---|---|
+| Name | `ClaimGate` |
+| 사용자 이름 | `claimgate` |
+| 비밀번호 | CLAIMGATE 계정 비밀번호 ("비밀번호 저장" 체크 시 다음부터 생략) |
+| 호스트 이름 | `localhost` |
+| 포트 | `1521` |
+| **서비스 이름** | **`XEPDB1`** ← "SID"가 아니라 **"서비스 이름"** 라디오 버튼 선택 |
+
+3. **테스트** → 왼쪽 아래 "상태: 성공" → **저장** → **접속**
+
+**테이블 보기 (마우스로)**
+- 왼쪽 `ClaimGate` 접속 → **테이블** 펼치기 → 테이블 더블클릭 → 위쪽 **데이터** 탭에서 행 확인
+- **열** 탭: 컬럼 정의 / **제약 조건** 탭: PK·FK·UNIQUE·CHECK (Gate 2의 `UK_JG_JIGEUP_M_IDEM` 같은 제약 확인용)
+- 데이터가 바뀌었는데 안 보이면 데이터 탭의 **새로고침(파란 화살표)**
+
+**SQL로 보기 (워크시트)**
+- 접속을 연 뒤 생기는 워크시트 창에 SQL 입력 → 커서를 문장에 두고 **`Ctrl + Enter`** (한 문장 실행), 여러 문장은 **`F5`** (스크립트 실행)
+
+```sql
+-- 사고 목록 (상태명·의심등급 포함)
+SELECT S.SAGO_NO, S.PIBOHEOMJA_NM, C.CD_NM AS 상태, S.UISIM_JEOMSU, S.UISIM_DEUNGGEUP_CD, S.DAMDANG_NO, S.VERSION_NO
+  FROM SG_SAGO_M S
+  JOIN CM_CODE_C C ON C.GROUP_CD = 'SG010' AND C.COM_CD = S.SANGTAE_CD
+ ORDER BY S.SAGO_NO DESC;
+
+-- 사고 한 건의 상태 이력 (누가 언제 무엇을)
+SELECT HIST_SEQ, BEFORE_SANGTAE_CD, AFTER_SANGTAE_CD, SAYU, CHURI_ID, TO_CHAR(CHURI_DT, 'YYYY-MM-DD HH24:MI:SS') AS 처리일시
+  FROM SS_SANGTAE_H
+ WHERE SAGO_NO = 'SG2026120200002'
+ ORDER BY HIST_SEQ;
+
+-- Gate 1: 왜 의심인지 (룰별 점수·근거)
+SELECT H.SAGO_NO, H.RULE_CD, R.RULE_NM, H.JEOMSU, H.GEUNGEO
+  FROM SG_UISIM_H H
+  JOIN SG_UISIM_RULE_C R ON R.RULE_CD = H.RULE_CD
+ ORDER BY H.SAGO_NO, H.RULE_CD;
+
+-- Gate 1: 룰 임계값 조정 (배포 없이 다음 접수부터 반영)
+UPDATE SG_UISIM_RULE_C SET GIJUN_VAL1 = 10 WHERE RULE_CD = 'R01';
+COMMIT;
+
+-- 사용자·권한
+SELECT USER_NO, USER_NM, GWONHAN_CD, TEAM_CD, LOGIN_FAIL_CNT FROM CM_USER_M ORDER BY USER_NO;
+```
+
+> ⚠️ **SQL Developer는 자동 커밋이 꺼져 있다.** UPDATE/INSERT/DELETE 후 반드시 `COMMIT;` (또는 툴바의 커밋 버튼).
+> 커밋하지 않으면 ① 앱에서는 바뀐 값이 안 보이고 ② **그 행이 잠겨서 앱의 저장이 멈춘 것처럼 대기**한다. 되돌리려면 `ROLLBACK;`.
+> 샘플 데이터를 처음 상태로 되돌리려면 2장 "DB 재구성" 명령 (전부 지우고 다시 적재).
+
+---
+
 ## 3. 구조
 
 ```
@@ -154,14 +256,11 @@ claimgate/
 | 인프라 | Oracle XE + CLAIMGATE 스키마/시드 적재, Tomcat 9 배포, GitHub 공개 | |
 | 넥사크로 공통 | cgLib 모듈(Util/Transaction/Combo/Popup), 공통 콜백(-9009/-111/-1) | |
 | 넥사크로 프레임 | 로그인 · 상단 · 좌측 메뉴 트리 · 홈(Gate 소개) | **Studio에서 로그인·메뉴·로그아웃 확인 완료** |
-| sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | sg01: **HTML5(브라우저)에서 조회·등급 표시·권한 잠금 확인**. 런타임 재실행 확인, 팝업(미Generate)·저장·배정 흐름 확인 남음 |
+| sg01_001_t 화면 + sajeongsa_p 팝업 | 검색/그리드(의심등급 색·근거 툴팁)/상세 입력/권한별 편집 제어/배정 팝업(Enter+1건 자동 선택) | **런타임에서 조회·신규 접수 저장·배정(팝업) 확인 완료** (2026-12-11) |
 
 ### ⏳ 다음 할 일 (우선순위 순)
 
-1. **sg01_001_t / sajeongsa_p Studio 확인 및 수정** — 사용자가 실행해 보고 에러·화면 깨짐 알려주면 수정. 확인 시나리오:
-   - R0001: 조회 → 신규 접수(증권 `P-AU-2026-000999`, 유형 자동차) 저장 → 등급 표시 / 고위험 건(`P-FI-2026-000207`, 계약 직후 + 한도 90%) 접수 → 빨간 표시·근거 툴팁 / 접수취소
-   - M0001: 미배정 조회 → 담당 사정사 Enter(`이`) → 1건 자동 선택 / 검색 버튼 → 팝업 선택 → 저장 → 상태 "배정"
-   - A0001: 이 메뉴가 안 보여야 함
+1. ~~sg01_001_t / sajeongsa_p Studio 확인~~ ✅ 완료
 2. **Gate 2 지급 엔진 (서버 우선, 토스 어필 핵심)** — `docs/설계.md` 3장
    - `ss01_002_t` 결재: 40 → 50(지급) / 80(부지급) / 30(반려). 결재자 ≠ 심사자(DB CHECK도 있음), **고위험(H)이면 `UISIM_HWAGIN_SAYU` 필수**
    - 승인(지급) 시 `JG_JIGEUP_M` 생성: 금액은 **DB의 심사 결과(JIGEUP_YEJEONG_AMT)에서** 계산, `IDEM_KEY` UNIQUE, `SAGO_NO` UNIQUE
