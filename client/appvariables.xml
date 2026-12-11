@@ -1,5 +1,24 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <AppVariables version="2.0">
-  <Datasets/>
+  <Datasets>
+    <Dataset id="gdsUserInfo">
+      <ColumnInfo>
+        <Column id="USER_NO" type="STRING" size="20"/>
+        <Column id="USER_NM" type="STRING" size="50"/>
+        <Column id="GWONHAN_CD" type="STRING" size="2"/>
+        <Column id="TEAM_CD" type="STRING" size="10"/>
+      </ColumnInfo>
+    </Dataset>
+    <Dataset id="gdsMenu">
+      <ColumnInfo>
+        <Column id="MENU_ID" type="STRING" size="20"/>
+        <Column id="UP_MENU_ID" type="STRING" size="20"/>
+        <Column id="MENU_NM" type="STRING" size="100"/>
+        <Column id="MENU_LVL" type="BIGDECIMAL" size="2"/>
+        <Column id="PGM_ID" type="STRING" size="30"/>
+        <Column id="FORM_URL" type="STRING" size="200"/>
+      </ColumnInfo>
+    </Dataset>
+  </Datasets>
   <Variables/>
 </AppVariables>

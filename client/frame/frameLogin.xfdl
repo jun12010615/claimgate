@@ -1,0 +1,207 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="frameLogin" width="1366" height="716" titletext="로그인" background="#eef2f7" onload="form_onload" onsize="form_onsize">
+    <Layouts>
+      <Layout width="1366" height="716" screenid="Desktop_screen">
+        <Div id="divLogin" taborder="0" left="483" top="118" width="400" height="480" background="#ffffff" border="1px solid #d7dde8" borderRadius="12px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staLogo" taborder="0" text="ClaimGate" left="40" top="44" right="40" height="44" textAlign="center" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staSlogan" taborder="1" text="보험금이 나가기 전, 두 개의 관문" left="40" top="92" right="40" height="24" textAlign="center" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#5b6b82"/>
+              <Static id="staUSER_NO" taborder="2" text="사번" left="40" top="148" width="200" height="20" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+              <Edit id="edtUSER_NO" taborder="3" left="40" top="172" right="40" height="42" displaynulltext="사번을 입력하세요" maxlength="20" font="normal 15px/normal &quot;Malgun Gothic&quot;" padding="0px 12px" onkeyup="divLogin_edtUSER_NO_onkeyup"/>
+              <Static id="staPASSWORD" taborder="4" text="비밀번호" left="40" top="228" width="200" height="20" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+              <Edit id="edtPASSWORD" taborder="5" left="40" top="252" right="40" height="42" password="true" displaynulltext="비밀번호를 입력하세요" maxlength="50" font="normal 15px/normal &quot;Malgun Gothic&quot;" padding="0px 12px" onkeyup="divLogin_edtPASSWORD_onkeyup"/>
+              <Button id="btnLogin" taborder="6" text="로그인" left="40" top="318" right="40" height="48" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="6px" font="bold 16px/normal &quot;Malgun Gothic&quot;" onclick="divLogin_btnLogin_onclick"/>
+              <Static id="staDemo" taborder="7" text="체험 계정 (비밀번호 1234)&#10;R0001 접수담당 · M0001 심사팀장 · A0001 손해사정사" left="40" top="392" right="40" height="44" textAlign="center" wordWrap="char" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+            </Layout>
+          </Layouts>
+        </Div>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsLogin">
+        <ColumnInfo>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="PASSWORD" type="STRING" size="50"/>
+        </ColumnInfo>
+        <Rows>
+          <Row/>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsUser">
+        <ColumnInfo>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="USER_NM" type="STRING" size="50"/>
+          <Column id="GWONHAN_CD" type="STRING" size="2"/>
+          <Column id="TEAM_CD" type="STRING" size="10"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsMenu">
+        <ColumnInfo>
+          <Column id="MENU_ID" type="STRING" size="20"/>
+          <Column id="UP_MENU_ID" type="STRING" size="20"/>
+          <Column id="MENU_NM" type="STRING" size="100"/>
+          <Column id="MENU_LVL" type="BIGDECIMAL" size="2"/>
+          <Column id="PGM_ID" type="STRING" size="30"/>
+          <Column id="FORM_URL" type="STRING" size="200"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="divLogin.form.edtUSER_NO" propid="value" datasetid="dsLogin" columnid="USER_NO"/>
+      <BindItem id="item1" compid="divLogin.form.edtPASSWORD" propid="value" datasetid="dsLogin" columnid="PASSWORD"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : frameLogin
+ * 화면설명    : 로그인
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.objApp = nexacro.getApplication();
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+	this.fnCenter(this.getOffsetWidth(), this.getOffsetHeight());
+	this.divLogin.form.edtUSER_NO.setFocus();
+};
+
+/* 함수설명 : 창 크기가 바뀌면 로그인 박스를 가운데로
+ * Parameter :
+ */
+this.form_onsize = function(obj:nexacro.Form,e:nexacro.SizeEventInfo)
+{
+	this.fnCenter(e.cx, e.cy);
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 로그인
+ * Parameter :
+ */
+this.fnLogin = function() {
+	var strArg  = " USER_NO="  + nexacro.wrapQuote(this.dsLogin.getColumn(0, "USER_NO"));
+	    strArg += " PASSWORD=" + nexacro.wrapQuote(this.dsLogin.getColumn(0, "PASSWORD"));
+
+	this.divLogin.form.btnLogin.set_enable(false);   // 중복 클릭 방지
+	this.gfnTransaction("LOGIN"
+					   ,"/login/login.do"
+					   ,""
+					   ,"dsUser=dsUserInfo dsMenu=dsMenu"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	this.divLogin.form.btnLogin.set_enable(true);
+	this.dsLogin.setColumn(0, "PASSWORD", "");          // 성공/실패와 무관하게 비밀번호는 지운다
+
+	if (nErrorCode < 0) {
+		this.divLogin.form.edtPASSWORD.setFocus();
+		return;
+	}
+
+	switch (strSvcID) {
+		case "LOGIN":
+			this.objApp.gdsUserInfo.copyData(this.dsUser);
+			this.objApp.gdsMenu.copyData(this.dsMenu);
+
+			this.objApp.gvTopFrame.form.fnInit();
+			this.objApp.gvLeftFrame.form.fnInitMenu();
+			this.objApp.gvWorkFrame.set_formurl("frame::frameHome.xfdl");
+			this.objApp.gvRootFrameSet.set_separatesize("0,*");
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : 로그인 전 검증
+ * Parameter :
+ */
+this.fnPreLogin = function() {
+	if (this.gfnIsNull(this.dsLogin.getColumn(0, "USER_NO"))) {
+		this.gfnAlertMsg("사번 은(는) 필수입력항목입니다.");
+		this.divLogin.form.edtUSER_NO.setFocus();
+		return false;
+	}
+	if (this.gfnIsNull(this.dsLogin.getColumn(0, "PASSWORD"))) {
+		this.gfnAlertMsg("비밀번호 은(는) 필수입력항목입니다.");
+		this.divLogin.form.edtPASSWORD.setFocus();
+		return false;
+	}
+	return true;
+};
+
+/* 함수설명 : 로그아웃·세션 만료로 돌아왔을 때 입력값 초기화 (gfnGoLogin에서 호출)
+ * Parameter :
+ */
+this.fnReset = function() {
+	this.dsLogin.setColumn(0, "PASSWORD", "");
+	this.divLogin.form.btnLogin.set_enable(true);
+	this.divLogin.form.edtPASSWORD.setFocus();
+};
+
+/* 함수설명 : 로그인 박스 가운데 정렬
+ * Parameter : nWidth, nHeight - 폼 크기
+ */
+this.fnCenter = function(nWidth, nHeight) {
+	var nLeft = Math.max(0, Math.floor((nWidth  - this.divLogin.getOffsetWidth())  / 2));
+	var nTop  = Math.max(0, Math.floor((nHeight - this.divLogin.getOffsetHeight()) / 2) - 20);
+	this.divLogin.move(nLeft, nTop);
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+/* 함수설명 : 로그인 버튼 클릭
+ * Parameter :
+ */
+this.divLogin_btnLogin_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	if (this.fnPreLogin()) {
+		this.fnLogin();
+	}
+};
+
+/* 함수설명 : 사번 Enter → 비밀번호로 이동
+ * Parameter :
+ */
+this.divLogin_edtUSER_NO_onkeyup = function(obj:nexacro.Edit,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divLogin.form.edtPASSWORD.setFocus();
+};
+
+/* 함수설명 : 비밀번호 Enter → 로그인
+ * Parameter :
+ */
+this.divLogin_edtPASSWORD_onkeyup = function(obj:nexacro.Edit,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divLogin.form.btnLogin.click();
+};
+]]></Script>
+  </Form>
+</FDL>

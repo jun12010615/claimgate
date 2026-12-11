@@ -1,0 +1,8 @@
+﻿{
+admin off
+}
+:4098
+{
+root "C:/Users/user/Documents/TOBESOFT/Nexacro N/outputs/ClaimGate"
+file_server
+}

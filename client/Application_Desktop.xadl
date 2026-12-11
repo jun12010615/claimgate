@@ -1,10 +1,73 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ADL version="2.0">
-  <Application id="Application_Desktop" screenid="Desktop_screen">
+  <Application id="Application_Desktop" screenid="Desktop_screen" onload="application_onload">
     <Layout>
-      <MainFrame id="mainframe" showtitlebar="true" showstatusbar="true" left="0" top="0" width="1280" height="720" titletext="FullFrame">
-        <ChildFrame id="WorkFrame" showtitlebar="false" showstatusbar="false" formurl="FrameBase::Form_Work.xfdl"/>
+      <MainFrame id="mainframe" showtitlebar="true" showstatusbar="false" left="0" top="0" width="1366" height="768" titletext="ClaimGate - 보험금 심사·지급" openalign="center middle">
+        <VFrameSet id="vfsRoot" separatesize="*,0" showtitlebar="false" showtitleicon="false">
+          <Frames>
+            <ChildFrame id="frameLogin" formurl="frame::frameLogin.xfdl" showtitlebar="false" showtitleicon="false" dragmovetype="none"/>
+            <VFrameSet id="vfsMain" separatesize="52,*" showtitlebar="false" showtitleicon="false">
+              <Frames>
+                <ChildFrame id="frameTop" formurl="frame::frameTop.xfdl" showtitlebar="false" showtitleicon="false" dragmovetype="none"/>
+                <HFrameSet id="hfsBody" separatesize="220,*" showtitlebar="false" showtitleicon="false">
+                  <Frames>
+                    <ChildFrame id="frameLeft" formurl="frame::frameLeft.xfdl" showtitlebar="false" showtitleicon="false" dragmovetype="none"/>
+                    <ChildFrame id="frameWork" formurl="frame::frameHome.xfdl" showtitlebar="false" showtitleicon="false" dragmovetype="none"/>
+                  </Frames>
+                </HFrameSet>
+              </Frames>
+            </VFrameSet>
+          </Frames>
+        </VFrameSet>
       </MainFrame>
     </Layout>
   </Application>
+  <Script type="xscript5.1"><![CDATA[/**
+*  ClaimGate
+*  @FileName    Application_Desktop
+*  @Creator     강준일
+*  @CreateDate  2026.12.11
+*  @Desction    애플리케이션 초기화, 프레임 참조 변수
+************** 소스 수정 이력 ***************************************************
+*  date                 Modifier                Description
+*******************************************************************************
+*  2026.12.11           강준일                   최초 정의
+*******************************************************************************
+*
+*  프레임 구조
+*    vfsRoot (VFrameSet)  separatesize "*,0" 로그인 / "0,*" 메인
+*      ├ frameLogin
+*      └ vfsMain (VFrameSet)
+*          ├ frameTop          로고, 화면명, 사용자, 로그아웃
+*          └ hfsBody (HFrameSet)
+*              ├ frameLeft     권한별 메뉴
+*              └ frameWork     업무 화면 (SDI: formurl 교체)
+*/
+
+/************************************************************************************************
+ * application 변수 선언 영역
+ ************************************************************************************************/
+this.gvRootFrameSet = null;
+this.gvLoginFrame   = null;
+this.gvTopFrame     = null;
+this.gvLeftFrame    = null;
+this.gvWorkFrame    = null;
+
+/* 현재 열린 메뉴 { MENU_ID, PGM_ID, MENU_NM } : gfnTransaction이 PGM_ID로 사용 */
+this.gvCurMenu = null;
+
+/***********************************************************************************************
+ * Application EVENT 영역
+ ***********************************************************************************************/
+this.application_onload = function(obj:nexacro.Application,e:nexacro.LoadEventInfo)
+{
+	this.gvRootFrameSet = this.mainframe.vfsRoot;
+	this.gvLoginFrame   = this.mainframe.vfsRoot.frameLogin;
+	this.gvTopFrame     = this.mainframe.vfsRoot.vfsMain.frameTop;
+	this.gvLeftFrame    = this.mainframe.vfsRoot.vfsMain.hfsBody.frameLeft;
+	this.gvWorkFrame    = this.mainframe.vfsRoot.vfsMain.hfsBody.frameWork;
+
+	trace("[ClaimGate] start. svcurl=" + nexacro.getEnvironment().services["svcurl"].url);
+};
+]]></Script>
 </ADL>

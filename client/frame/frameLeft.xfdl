@@ -1,0 +1,103 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="frameLeft" width="220" height="664" titletext="메뉴" background="#f6f8fb" onload="form_onload">
+    <Layouts>
+      <Layout width="220" height="664" screenid="Desktop_screen">
+        <Static id="staMenuTitle" taborder="0" text="업무 메뉴" left="16" top="12" width="180" height="28" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Grid id="grdMenu" taborder="1" left="0" top="48" right="0" bottom="0" binddataset="dsMenu" autofittype="col" treeinitstatus="expand,all" treeusecheckbox="false" treeuseimage="false" treeuseline="false" border="0px none" oncellclick="grdMenu_oncellclick">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="218"/>
+              </Columns>
+              <Rows>
+                <Row size="36"/>
+              </Rows>
+              <Band id="body">
+                <Cell text="bind:MENU_NM" displaytype="treeitemcontrol" edittype="tree" treelevel="bind:MENU_LVL" treestartlevel="1" font="expr:MENU_LVL == 1 ? 'bold 14px/normal &quot;Malgun Gothic&quot;' : 'normal 14px/normal &quot;Malgun Gothic&quot;'" tooltiptext="bind:MENU_NM"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsMenu">
+        <ColumnInfo>
+          <Column id="MENU_ID" type="STRING" size="20"/>
+          <Column id="UP_MENU_ID" type="STRING" size="20"/>
+          <Column id="MENU_NM" type="STRING" size="100"/>
+          <Column id="MENU_LVL" type="BIGDECIMAL" size="2"/>
+          <Column id="PGM_ID" type="STRING" size="30"/>
+          <Column id="FORM_URL" type="STRING" size="200"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : frameLeft
+ * 화면설명    : 좌측 메뉴 (권한별 메뉴, 서버가 로그인 시 내려줌)
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.objApp = nexacro.getApplication();
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : 메뉴 초기화 (로그인 직후 frameLogin에서 호출)
+ * Parameter :
+ */
+this.fnInitMenu = function() {
+	this.dsMenu.copyData(this.objApp.gdsMenu);
+};
+
+/* 함수설명 : 메뉴 열기 (SDI: 업무 프레임의 화면을 교체)
+ * Parameter : nRow - 메뉴 행
+ */
+this.fnOpenMenu = function(nRow) {
+	var sFormUrl = this.dsMenu.getColumn(nRow, "FORM_URL");
+	if (this.gfnIsNull(sFormUrl)) return;   // 상위 메뉴(폴더)
+
+	// 현재 화면에 저장하지 않은 데이터가 있으면 확인
+	var objWork = this.objApp.gvWorkFrame.form;
+	if (objWork && objWork.fv_dsCheckArr && !objWork.gfnConfirmGrdArr(objWork.fv_dsCheckArr)) return;
+
+	this.objApp.gvCurMenu = {
+		  MENU_ID : this.dsMenu.getColumn(nRow, "MENU_ID")
+		, PGM_ID  : this.dsMenu.getColumn(nRow, "PGM_ID")
+		, MENU_NM : this.dsMenu.getColumn(nRow, "MENU_NM")
+	};
+
+	this.objApp.gvTopFrame.form.fnSetTitle(this.objApp.gvCurMenu.MENU_NM);
+	this.objApp.gvWorkFrame.set_formurl(sFormUrl);
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+/* 함수설명 : 메뉴 클릭
+ * Parameter :
+ */
+this.grdMenu_oncellclick = function(obj:nexacro.Grid,e:nexacro.GridClickEventInfo)
+{
+	if (e.row < 0) return;
+	this.fnOpenMenu(e.row);
+};
+]]></Script>
+  </Form>
+</FDL>

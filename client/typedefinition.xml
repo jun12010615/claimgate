@@ -6,6 +6,7 @@
     <Module url="Grid.json"/>
     <Module url="ListView.json"/>
     <Module url="DeviceAPI.json"/>
+    <Module url="extlib::cgLib.json"/>
     <Module url="MobileComp.json"/>
   </Modules>
   <Components>
@@ -55,7 +56,6 @@
     <Service prefixid="Base" type="form" url="./Base/" version="0" cachelevel="session" include_subdir="false" communicationversion="0"/>
     <Service prefixid="FrameBase" type="form" url="./FrameBase/" version="0" cachelevel="session" include_subdir="false" communicationversion="0"/>
     <Service prefixid="frame" type="form" url="./frame/" version="0" cachelevel="session" include_subdir="false" communicationversion="0"/>
-    <Service prefixid="lib" type="js" url="./lib/" version="0" cachelevel="session" include_subdir="false" communicationversion="0"/>
     <Service prefixid="ins" type="form" url="./ins/" version="0" cachelevel="session" include_subdir="true" communicationversion="0"/>
     <Service prefixid="pop" type="form" url="./pop/" version="0" cachelevel="session" include_subdir="true" communicationversion="0"/>
     <Service prefixid="svcurl" type="JSP" url="http://localhost:8080/cg/" version="0" communicationversion="0"/>

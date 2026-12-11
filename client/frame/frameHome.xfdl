@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="frameHome" width="1146" height="664" titletext="홈" background="#ffffff">
+    <Layouts>
+      <Layout width="1146" height="664" screenid="Desktop_screen">
+        <Static id="staTitle" taborder="0" text="ClaimGate" left="48" top="44" width="600" height="44" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+        <Static id="staSub" taborder="1" text="보험금이 나가기 전, 반드시 거치는 두 개의 관문" left="48" top="92" width="700" height="28" font="normal 16px/normal &quot;Malgun Gothic&quot;" color="#5b6b82"/>
+        <Div id="divGate1" taborder="2" left="48" top="148" width="460" height="230" background="#fff6f5" border="1px solid #f2c4bf" borderRadius="10px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staHead" taborder="0" text="Gate 1  의심 청구 관문" left="24" top="20" right="24" height="30" font="bold 18px/normal &quot;Malgun Gothic&quot;" color="#b3261e"/>
+              <Static id="staBody" taborder="1" text="잘못 나가는 돈을 막습니다.&#10;&#10;· 접수 시 사기 의심 룰(계약 직후 사고, 반복 청구, 고액 청구) 자동 평가&#10;· 점수·등급과 근거 문장을 심사자에게 제시&#10;· 고위험 건은 결재 시 확인 사유 없이는 승인 불가" left="24" top="60" right="24" bottom="16" wordWrap="char" verticalAlign="top" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#4a4a4a"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Div id="divGate2" taborder="3" left="532" top="148" width="460" height="230" background="#f3f7ff" border="1px solid #c3d4f2" borderRadius="10px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staHead" taborder="0" text="Gate 2  정확히 한 번 관문" left="24" top="20" right="24" height="30" font="bold 18px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staBody" taborder="1" text="두 번 나가는 돈을 막습니다.&#10;&#10;· 멱등키 + DB 유니크 제약으로 중복 지급 차단&#10;· 상태 조건부 UPDATE로 동시 승인 중 한 건만 성공&#10;· 일일 대사 배치로 지급지시와 은행 결과를 검증" left="24" top="60" right="24" bottom="16" wordWrap="char" verticalAlign="top" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#4a4a4a"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staGuide" taborder="4" text="왼쪽 메뉴에서 업무를 선택하세요." left="48" top="408" width="600" height="28" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+      </Layout>
+    </Layouts>
+  </Form>
+</FDL>

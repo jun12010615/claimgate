@@ -1,0 +1,12 @@
+{
+	"name": "cgLib",
+	"version": "1.0.0.0",
+	"description": "ClaimGate 공통 라이브러리 (Form.prototype에 gfn 함수 주입)",
+	"license": "",
+	"scripts": [
+		"cgLib/Util.js",
+		"cgLib/Transaction.js",
+		"cgLib/Combo.js",
+		"cgLib/Popup.js"
+	]
+}

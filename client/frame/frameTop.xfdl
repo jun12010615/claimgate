@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="frameTop" width="1366" height="52" titletext="상단" background="#1b3a6b" onload="form_onload">
+    <Layouts>
+      <Layout width="1366" height="52" screenid="Desktop_screen">
+        <Static id="staLogo" taborder="0" text="ClaimGate" left="20" top="0" width="180" height="52" font="bold 20px/normal &quot;Malgun Gothic&quot;" color="#ffffff"/>
+        <Static id="staTitle" taborder="1" text="" left="240" top="0" width="500" height="52" font="bold 15px/normal &quot;Malgun Gothic&quot;" color="#cfdcf0"/>
+        <Static id="staUserNm" taborder="2" text="" right="120" top="0" width="320" height="52" textAlign="right" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#ffffff"/>
+        <Button id="btnLogout" taborder="3" text="로그아웃" right="20" top="12" width="84" height="28" background="transparent" border="1px solid #8ea6c8" borderRadius="4px" color="#ffffff" font="normal 13px/normal &quot;Malgun Gothic&quot;" onclick="btnLogout_onclick"/>
+      </Layout>
+    </Layouts>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : frameTop
+ * 화면설명    : 상단 (로고, 현재 화면명, 사용자, 로그아웃)
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.11
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.objApp = nexacro.getApplication();
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 로그아웃
+ * Parameter :
+ */
+this.fnLogout = function() {
+	this.gfnTransaction("LOGOUT", "/login/logout.do", "", "", "", "fnCallback");
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	switch (strSvcID) {
+		case "LOGOUT":
+			this.gfnGoLogin();    // 서버 응답이 실패여도 클라이언트는 로그인 화면으로
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : 로그인 직후 초기화 (frameLogin에서 호출)
+ * Parameter :
+ */
+this.fnInit = function() {
+	var objUser = this.objApp.gdsUserInfo;
+	this.staUserNm.set_text(this.gfnGetGwonhanNm(objUser.getColumn(0, "GWONHAN_CD"))
+	                      + "  " + objUser.getColumn(0, "USER_NM") + " 님");
+	this.fnSetTitle("");
+};
+
+/* 함수설명 : 현재 화면명 표시 (frameLeft에서 호출)
+ * Parameter : sTitle - 화면명
+ */
+this.fnSetTitle = function(sTitle) {
+	this.staTitle.set_text(this.gfnNvl(sTitle, ""));
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+/* 함수설명 : 로그아웃 버튼 클릭 (업무 화면에 미저장 데이터가 있으면 먼저 확인)
+ * Parameter :
+ */
+this.btnLogout_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	var objWork = this.objApp.gvWorkFrame.form;
+	if (objWork && objWork.fv_dsCheckArr && !objWork.gfnConfirmGrdArr(objWork.fv_dsCheckArr)) return;
+
+	if (!this.gfnConfirmMsg("로그아웃 하시겠습니까?")) return;
+	this.fnLogout();
+};
+]]></Script>
+  </Form>
+</FDL>
