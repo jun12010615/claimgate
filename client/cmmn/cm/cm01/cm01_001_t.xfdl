@@ -19,7 +19,7 @@
           </Layouts>
         </Div>
         <Static id="staGrdMainCount" taborder="1" text="총 0건" left="18" top="74" width="120" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
-        <Static id="staLegend" taborder="2" text="계정은 삭제하지 않고 '미사용'으로 바꿉니다 · 변경하면 그 사용자의 접속은 다음 요청에서 끊깁니다" left="140" top="74" width="560" height="28" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Static id="staLegend" taborder="2" text="계정은 삭제 대신 '미사용' 처리 · 변경하면 그 사용자의 접속이 끊깁니다" left="140" top="74" width="500" height="28" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
         <Button id="btnAdd" taborder="3" text="신규 등록" right="400" top="72" width="90" height="30" onclick="btnAdd_onclick"/>
         <Button id="btnUnlock" taborder="4" text="잠금 해제" right="304" top="72" width="90" height="30" onclick="btnUnlock_onclick"/>
         <Button id="btnReset" taborder="5" text="비밀번호 초기화" right="112" top="72" width="186" height="30" onclick="btnReset_onclick"/>
