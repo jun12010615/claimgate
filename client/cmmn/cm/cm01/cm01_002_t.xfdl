@@ -102,7 +102,7 @@
                 <Cell col="1" text="bind:USER_NO"/>
                 <Cell col="2" text="bind:USER_NM"/>
                 <Cell col="3" text="expr:PGM_NM ? PGM_NM : PGM_ID"/>
-                <Cell col="4" text="expr:SUHAENG_GB == 'R' ? '조회' : (SUHAENG_GB == 'W' ? '변경' : (SUHAENG_GB == 'A' ? 'AI' : ''))" textAlign="center"/>
+                <Cell col="4" text="expr:SUHAENG_GB == 'R' ? '조회' : (SUHAENG_GB == 'W' ? '변경' : (SUHAENG_GB == 'A' ? 'AI' : (SUHAENG_GB == 'D' ? '다운로드' : '')))" textAlign="center"/>
                 <Cell col="5" text="expr:comp.parent.fnJeopsokRslt(RSLT_CD)" displaytype="decoratetext" textAlign="center"/>
                 <Cell col="6" text="bind:RSLT_CNT" displaytype="number" textAlign="right"/>
                 <Cell col="7" text="bind:DAESANG_INFO" tooltiptext="bind:DAESANG_INFO"/>
@@ -234,6 +234,10 @@
           <Row>
             <Col id="COM_CD">A</Col>
             <Col id="CD_NM">AI 요청</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">D</Col>
+            <Col id="CD_NM">다운로드</Col>
           </Row>
         </Rows>
       </Dataset>

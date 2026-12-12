@@ -35,6 +35,23 @@ public final class AccessLogContext {
 		request.setAttribute(BLOCKED, Boolean.TRUE);
 	}
 
+	/**
+	 * 넥사크로 형식으로 응답하지 않는 요청(파일 다운로드)의 결과를 남긴다.
+	 * code 0 = 성공, 음수 = 오류 (NxErrorCode와 같은 의미), cnt = 내려준 파일 수
+	 */
+	public static void result(int code, int cnt) {
+		NxPlatformData pd = new NxPlatformData();
+		pd.setVariable(cg.cmmn.nexacro.NxErrorCode.ERROR_CODE, String.valueOf(code));
+		if (cnt > 0) {
+			cg.cmmn.nexacro.NxDataset ds = new cg.cmmn.nexacro.NxDataset("dsFile");
+			for (int i = 0; i < cnt; i++) {
+				ds.addRow(cg.cmmn.nexacro.NxRowType.NORMAL);
+			}
+			pd.addDataset(ds);
+		}
+		response(pd);
+	}
+
 	/** NxResponse가 응답을 쓰기 직전 호출 (성공·오류 모두). 요청 스레드가 아니면(배치 등) 아무것도 안 함 */
 	public static void response(NxPlatformData data) {
 		RequestAttributes ra = RequestContextHolder.getRequestAttributes();

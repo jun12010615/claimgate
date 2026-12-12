@@ -139,10 +139,13 @@ public class JeopsokLogInterceptor implements HandlerInterceptor {
 		return false;
 	}
 
-	/** 메서드 이름 규칙으로 수행 구분: select* 조회 / request* AI 요청 / 그 외(save* 등) 변경 */
+	/** 메서드 이름 규칙으로 수행 구분: select* 조회 / request* AI 요청 / download* 파일 다운로드 / 그 외(save* 등) 변경 */
 	static String suhaengGb(String method) {
 		if (method.startsWith("select")) {
 			return "R";
+		}
+		if (method.startsWith("download")) {
+			return "D";   // 개인정보가 담긴 서류가 PC로 나가는 것 → 조회보다 무겁게 보고 항상 기록
 		}
 		if (method.startsWith("request")) {
 			return "A";

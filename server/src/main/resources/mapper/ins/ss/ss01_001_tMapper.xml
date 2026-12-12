@@ -39,6 +39,10 @@
 		                                AND H2.AFTER_SANGTAE_CD  = '30')) AS BANRYEO_SAYU
 		     , S.DAMDANG_NO
 		     , U.USER_NM                                      AS DAMDANG_NM
+		     , (SELECT COUNT(*)
+		          FROM SG_CHEOMBU_M C
+		         WHERE C.SAGO_NO = S.SAGO_NO
+		           AND C.DEL_YN  = 'N')                       AS CHEOMBU_CNT
 		     , S.VERSION_NO
 		  FROM SG_SAGO_M S
 		  JOIN GY_GYEYAK_M G

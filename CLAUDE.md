@@ -1,7 +1,7 @@
 # ClaimGate — Claude Code 작업 인계
 
 > 이 파일과 `CLAUDE.local.md`(비공개, gitignore)만 읽으면 다음 세션에서 바로 이어서 작업할 수 있게 정리한 문서.
-> 마지막 갱신: 2026-12-12 (사용자 관리·접속기록·홈 "내 할 일"·결재 화면 AI 결과 조회·AI 평가/품질 현황 추가)
+> 마지막 갱신: 2026-12-12 (사용자 관리·접속기록·홈 "내 할 일"·결재 화면 AI 결과 조회·AI 평가/품질 현황·첨부 서류 추가)
 > 사람이 처음 볼 때는 **`README.md`** 가 사용 설명서(누구를 위한·기능·역할별 사용법·10분 따라 하기·SQL 팁). 이 파일은 개발 인계용.
 
 ---
@@ -233,6 +233,7 @@ claimgate/
 │      06_user_admin.sql  (Oracle 마이그레이션: 사용자 관리 컬럼·메뉴. 12/12 이전 DB에 한 번만, 실서버 반영 완료)
 │      07_access_log.sql  (Oracle 마이그레이션: 접속기록 컬럼·CM_LOGIN_H·메뉴. 06 다음에 한 번만, 실서버 반영 완료)
 │      08_ai_pyeongga.sql (Oracle 마이그레이션: SS_AI_PYEONGGA_M·SS050 코드·AI 품질 현황 메뉴. 07 다음에 한 번만, 실서버 반영 완료)
+│      09_cheombu.sql     (Oracle 마이그레이션: SG_CHEOMBU_M·SQ_SG_CHEOMBU·SG040 서류 구분. 08 다음에 한 번만, 실서버 반영 완료)
 ├ server/  (Maven war → cg.war, context /cg)
 │  └ src/main/java/cg/
 │     ├ cmmn/nexacro/     NxXmlReader/Writer, NxRequest/NxResponse, NxDataset, NxErrorCode  ← X-API 대체
@@ -248,6 +249,7 @@ claimgate/
 │     ├ ins/sg/sg01/      sg01_001_t 사고 접수·배정 (Controller / Service / ServiceImpl / DAO)
 │     ├ ins/ss/ss01/      ss01_001_t 심사 등록 · ss01_002_t 심사 결재 (Gate 2)
 │     ├ ins/cmmn/jigeup/  JigeupDAO (지급 지시·멱등키 조회)
+│     ├ ins/cmmn/cheombu/ 첨부 서류: CheombuController(/{화면ID}/select|save|delete|downloadCheombu.do) · FileStore(yyyyMM/UUID 저장·SHA-256) · FileTypeChecker(확장자+시그니처)
 │     ├ ins/cmmn/ai/      AiClient(Router: claude|fake|off), ClaudeAiClient(SDK), FakeAiClient(테스트), AiPrompt(버전), PiiMasker, QuoteVerifier
 │     ├ ins/ss/ss01/      … + ss01_001_tAi* (AI 심사 보조: selectAi / requestAi / saveAiPyeongga) · ss01_003_t AI 품질 현황
 │     ├ ins/jg/jg01/      jg01_001_t 지급 현황·대사 (DaesaMatcher = DB 없는 순수 판정 로직)
@@ -265,6 +267,7 @@ claimgate/
    ├ ins/ss/ss01/ss01_003_t.xfdl     AI 품질 현황 (관리자)
    ├ pop/aigeomto_p.xfdl             AI 심사 보조 팝업 (심사 등록 ✦ 버튼 / 결재 화면 조회 전용, 항목별 도움됨·틀림 평가)
    ├ pop/pwchg_p.xfdl                비밀번호 변경 팝업 (상단 버튼 / 임시 비밀번호 로그인 시 강제)
+   ├ pop/cheombu_p.xfdl              첨부 서류 팝업 (sg01·ss01_001·ss01_002 상세의 [첨부 서류 N건], paramSCREEN으로 URL 결정)
    └ cmmn/cm/cm01/cm01_001_t.xfdl    사용자 관리 (서비스 prefix `cmmn::`) · cm01_002_t.xfdl 접속기록 조회
 ```
 
@@ -310,7 +313,7 @@ claimgate/
 ### 테스트
 - 통합 테스트는 `NxTestSupport` 상속: 실제 `context-*.xml` + `dispatcher-servlet.xml` + H2, **테스트마다 DB 재생성**, 테스트 메서드에 `@Transactional` 금지 (서비스 롤백을 실제로 검증하기 위함)
 - 넥사크로와 같은 XML을 `nxParams()/nxDataset()`으로 만들어 MockMvc로 호출. 로그인은 세션을 재발급하므로 `login()`이 돌려주는 세션을 사용
-- 현재 **221개 전부 통과**. 테스트는 `ai.provider=fake`(pom surefire systemProperty) → 실제 AI 호출·비용 없음 (Gate 2 동시성 테스트는 10회 반복 포함)
+- 현재 **229개 전부 통과**. 테스트는 `ai.provider=fake`(pom surefire systemProperty) → 실제 AI 호출·비용 없음 (Gate 2 동시성 테스트는 10회 반복 포함)
 
 ### Git
 - 커밋 메시지 한글, 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -342,6 +345,7 @@ claimgate/
 | **홈 "내 할 일" (frameHome + cmmn/home)** (2026-12-12) | 역할별 카드(최대 3): 01 배정 전 접수·오늘 접수 / 02 심사 시작(20)·심사 중(30, **반려 건 경고**)·결재 대기(40) / 03 배정 대기(10)·우리 팀 결재 대기(40, **고위험 경고**) / 09 은행 전송 대기·대사 대기(**가장 오래된 전송일을 대사 기준일로**)·최근 대사 이상. 조건은 각 화면 조회 조건과 동일 → 서버가 `SCH_PARAM`("컬럼=값&…")을 내려주고 카드 클릭 시 `frameLeft.fnOpenMenuByPgm` → `gvMenuParam` → 화면 LOAD 콜백의 `gfnApplyMenuParam(dsSch)`가 한 번만 적용(메뉴로 직접 열면 기본 조건). 건수만 반환(접속기록 대상 아님). 상단 **[홈]** 버튼 추가, 임시 비밀번호 상태에선 조회 안 함 | 통합 7 + **Oracle 실호출 4역할** (ORA-00937 발견·수정) + HTML5(cgui)+Chrome: 카드→sg01(접수·미배정·1년, 2건)·ss01_002(40, 1건)·jg01(지급요청·기준일 12-10), 메뉴 직접 열기는 기본 조건 |
 | **결재 화면 AI 결과 조회 (ss01_002_t + aigeomto_p 조회 전용)** (2026-12-12) | `/ss01_002_t/selectAi.do`: 권한은 결재 화면 기준(팀장 = 자기 팀 사정사가 심사한 건, `selectSagoSimsa`·`outOfTeam` 재사용, 관리자 전체), 결과는 `ss01_001_tAiService.selectAiResult`(권한 확인 없는 읽기, 호출자가 확인)로 **저장된 것만 읽음 → AI 호출 경로 없음·비용 0**. 결재 목록 `AI_YN`(성공 검토 있음) → 그리드 ✦ 열, "심사 내용" 옆 [✦ AI 검토 결과](없으면 회색 "AI 검토 없음"). 팝업은 `paramSCREEN="ss01_002_t"`면 조회 URL 전환 + 실행·가져가기 숨김 + 결재자용 안내 | 통합 4 (팀장 조회·AI 미호출 / 타 팀·사정사 URL 차단·관리자 / 심사 없음·검토 없음 / 실패만 있으면 AI_YN 없음) + **Oracle 실호출**(M0001 `SG2026121100021` 결과 조회, A0001 -403) + HTML5(cgui)+Chrome 팝업 확인 |
 | **AI 항목 평가 + AI 품질 현황 (ss01_003_t)** (2026-12-12) | 팝업 그리드 [도움됨]/[틀림] 열 클릭 → 즉시 저장(다시 누르면 취소), `SS_AI_PYEONGGA_M` (검토번호·항목·사번 PK, UPDATE→0건이면 INSERT→PK 충돌 시 UPDATE). 평가 권한 = 업무 당사자만: 담당 사정사(`/ss01_001_t/saveAiPyeongga.do`), 자기 팀 팀장(`/ss01_002_t/…`), 관리자는 조회만(열 숨김). 항목이 그 사고의 검토인지 DB로 확인, 평가 화면(PGM_ID)은 서버가 정함, 조회 시 MY_PYEONGGA_CD(본인 평가만). 품질 현황(관리자): 프롬프트 버전×모델별 검토·성공·실패율·평균 초·토큰·**환각률(인용 미확인 N / 인용)**·평가 항목·도움됨·틀림·**도움 비율**, 버전 클릭 → 틀림/도움됨 항목 목록(최대 500). 집계는 인라인 뷰 분리(ORA-00937 회피), 기간 최대 366일 | 통합 7 (덮어쓰기·취소·상태 불변·권한·다른 사고 항목 차단·지표 수치 계산 검증) + Oracle 08 마이그레이션·실호출(집계 SQL 포함, 시험 평가는 취소함) + HTML5(cgui)+Chrome: A0001·M0001 평가 클릭, Z0001 품질 화면·라디오 전환 |
+| **첨부 서류 (cheombu_p + cg.ins.cmmn.cheombu)** (2026-12-12) | 사고별 서류 업로드(multipart, 지연 파싱)·목록·다운로드·삭제 표시. URL `/{화면ID}/xxxCheombu.do` → 인터셉터가 화면 메뉴 권한 확인 후 서비스가 화면별 규칙: sg01 = 01·03 보기, **01이 10·20에서 올림** / ss01_001 = 담당 사정사 보기, **20·30에서 올림**(관리자 보기) / ss01_002 = 자기 팀 팀장 보기만. 결재요청(40) 이후 누구도 변경 불가, 삭제는 본인 것만(DEL_YN). 검증을 전부 먼저(개수 5·크기 10MB·확장자·**시그니처**·이름 300바이트·SG040) → 사고 행 FOR UPDATE → 사고당 20개 → 저장. DB 롤백 시 `TransactionSynchronization`이 쓴 파일 삭제. 다운로드: 사고번호까지 일치·해시 재검증(변조면 거절), `filename*=UTF-8''`, nosniff, 접속기록 **D**(`download*`), 실패는 HTTP 404/500 + 짧은 문구. 목록 3개에 CHEOMBU_CNT | 통합 8 + Oracle 09 반영·curl 실호출(업로드·시그니처 거절·다운로드 동일 바이트·A0001 -403·접속기록 D) + HTML5(cgui)+Chrome: R0001 팝업 목록·권한·버튼 (파일 선택 창은 자동화 불가 → 런타임 확인 필요). 시험 파일·행은 지움 |
 | **ss01_002_t 결재 화면** | 목록·심사 내용·Gate 1 근거·결재 입력, 멱등키(행 선택 시 생성·재시도 시 재사용·성공 시 폐기), 비활성 버튼 회색 | **HTML5(cgui)+Chrome에서 확인** (2026-12-11): 필수 검증 → 승인(지급번호 안내) → 재조회 / "응답 유실 후 재클릭" 재현 시 REPLAY 안내·중복 지급 없음 |
 
 ### ⏳ 다음 할 일 (우선순위 순)
@@ -366,7 +370,8 @@ claimgate/
      - ✅ 2번 개인정보 접속기록 + 로그인 이력 + 접속기록 조회 (`e66cc8a`, 기록 대상 좁히기는 그다음 커밋)
    - ⬜ **3번 이메일 비밀번호 찾기**: 로그인 화면 "비밀번호 찾기" → 사번+이메일 확인 → 1회용 재설정 링크/코드(만료·1회 사용·해시 저장) → 새 비밀번호(PasswordPolicy). 개발은 **가짜 발송기(로그/DB에만 남김)**, 실제 SMTP는 `globals.properties` 설정으로 전환. `CM_USER_M`에 이메일 컬럼 필요(마이그레이션 08). 계정 존재 여부를 응답으로 드러내지 않기, 요청 횟수 제한
    - ✅ 4번 중 **홈 "내 할 일"** (2026-12-12)
-   - ⬜ **4번 나머지** (순서대로): **첨부파일**(사고별 서류 업로드·다운로드, 확장자·크기 제한, 저장 경로 설정, 다운로드도 접속기록) → **엑셀 다운로드**(조회 결과, 마스킹 유지, 접속기록 W 아닌 'D' 구분 검토)
+   - ✅ 4번 중 **첨부파일** (2026-12-12)
+   - ⬜ **4번 나머지**: **엑셀 다운로드**(조회 결과, 마스킹 유지, 접속기록은 첨부와 같은 'D' — `download*` 메서드 이름이면 자동)
    - 사용자가 "3번 가자"/"4번 가자"라고 하면 위 내용으로 바로 시작
 5. 제출 후: 엑셀 다운로드(4번에 포함), REST 어댑터(같은 Service 재사용), Linux Apache+Tomcat 배포, HTML5 Generate 후 같은 Tomcat(`/cg/ui/`) 배포, **시연 영상(넥사크로 평가판 ~2027-01-31 만료 전, 1월 중순까지)**
 
@@ -410,6 +415,8 @@ claimgate/
 | 대사 시연 데이터 초기화 | `sqlplus claimgate/<pw>@localhost:1521/XEPDB1` → `set define off` → `@db/04_demo_daesa.sql` (SG20261206xxxx·기준일 20261210 데이터만 지우고 다시 넣음). Oracle 스키마 재구성 시에도 01·02 다음에 실행 |
 | **H2 테스트는 통과했는데 Oracle에서 `ORA-00937`** | 집계(SUM 등)와 스칼라 서브쿼리를 GROUP BY 없이 한 SELECT에 섞으면 Oracle은 거부, H2는 허용 → 집계는 인라인 뷰로 분리 (`HomeMapper.selectJigeupCnt`). 새 SQL은 반드시 Oracle 실호출로 확인 |
 | 서버 응답 변수(`CNT` 등)가 화면에서 안 보임 | 넥사크로는 응답 Parameter를 **폼 변수**에 넣음 → FORM 변수 영역에 `this.CNT = "";` 선언 |
+| **팝업이 `FileUpTransfer is not defined`로 안 열림** | FileDialog·FileUpTransfer·FileDownTransfer는 ComComp 모듈에 있어도 **`typedefinition.xml` `<Components>`에 등록**해야 생성 코드가 클래스를 찾음 (2026-12-12 추가함) |
+| HTML5 파일 다운로드 실패를 화면이 모름 | FileDownTransfer는 HTML5에서 숨은 iframe에 form POST → 오류 콜백 없음. 볼 수 있는지는 목록 조회에서 먼저 거르고, 다운로드 URL은 다시 확인 후 HTTP 오류 + 짧은 문구 |
 | 그리드 셀 `background`/`color`에 `expr:`이 안 먹음 (v24) | 스타일 속성은 expr 미지원 → `displaytype="decoratetext"` + `text="expr:comp.parent.fnXxx(currow)"`로 `<fc v='#색'><b v='true'>` 태그 반환 (예: `sg01_001_t.fnGradeText`). 배경색이 꼭 필요하면 xcss 클래스 + `cssclass="expr:..."` |
 
 ### 화면 디버깅 방법 (런타임은 콘솔을 볼 수 없음)
@@ -433,7 +440,10 @@ claimgate/
      - ⬜ 런타임 확인: Generate → Launch → `A0001` 심사 등록 `SG2026120900011` ✦ → 항목 평가 클릭 / `Z0001` 심사관리 > AI 품질 현황 (메뉴는 DB에서 오므로 재로그인)
      - 사용자는 "테스트는 나중에 몰아서" 하기로 함 (12/12) → 위 런타임 확인들은 그때 한 번에
      - 다음 AI 후보(5장 3번): 유사 사고 비교, 대사 이상 건 설명 초안, 서류 읽기. 원칙: 권고만·마스킹·감사 기록·실패해도 업무 계속, 테스트는 FakeAiClient
-  3. ⬜ 제출용 정리 (12/17까지): 아키텍처 그림·ERD·`docs/설계.md` AI 섹션, 화면 캡처 4장은 사용자가 촬영
+  4. ✅ **첨부 서류** (사용자: "기본기능 이후 유사사고비교 가자") — 테스트 229, Oracle 09 반영, curl·HTML5 확인
+     - ⬜ 런타임 확인: Generate → Launch → `R0001` 사고 접수 → 접수 건 선택 → [첨부 서류 0건] → 파일 올리기·더블클릭 내려받기·삭제 / `A0001` 심사 등록 / `M0001` 결재 화면(보기만) / `Z0001` 접속기록 '다운로드'
+     - ⬜ **다음: AI 유사 사고 비교** (같은 피보험자·증권의 과거 사고 서술 비교, 마스킹·캐시·평가 구조 재사용, FakeAiClient)
+  5. ⬜ 제출용 정리 (12/17까지): 아키텍처 그림·ERD·`docs/설계.md` AI 섹션, 화면 캡처 4장은 사용자가 촬영
 - 보류: 보완 3번(이메일 비밀번호 찾기 — 사내 시스템이라 관리자 초기화로 충분, 우선순위 낮다고 사용자에게 말함), 4번 나머지(첨부파일 → 엑셀)
 - Tomcat: 이 세션에서 Claude가 띄운 것 → 세션 끝나면 꺼짐. 다음엔 `startup.bat`. `webapps\cg.war`·`webapps\cgui` 모두 최신(홈 카드 반영)
 

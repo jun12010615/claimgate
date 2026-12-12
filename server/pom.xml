@@ -175,6 +175,7 @@
 					<!-- 테스트는 실제 AI를 부르지 않는다 (비용·네트워크 없이 결정적인 가짜 응답) -->
 					<systemPropertyVariables>
 						<ai.provider>fake</ai.provider>
+						<file.upload.dir>${project.build.directory}/test-upload</file.upload.dir>
 					</systemPropertyVariables>
 				</configuration>
 			</plugin>

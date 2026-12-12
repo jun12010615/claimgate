@@ -27,6 +27,10 @@
 		     , (SELECT LISTAGG(H.GEUNGEO, ' / ') WITHIN GROUP (ORDER BY H.RULE_CD)
 		          FROM SG_UISIM_H H
 		         WHERE H.SAGO_NO = S.SAGO_NO)                 AS UISIM_GEUNGEO      /* 근거 (그리드 툴팁) */
+		     , (SELECT COUNT(*)
+		          FROM SG_CHEOMBU_M C
+		         WHERE C.SAGO_NO = S.SAGO_NO
+		           AND C.DEL_YN  = 'N')                       AS CHEOMBU_CNT
 		     , S.VERSION_NO
 		  FROM SG_SAGO_M S
 		  LEFT OUTER JOIN CM_USER_M U

@@ -57,6 +57,23 @@ public class NxRequest {
 		AccessLogContext.request(request, this.data);   // 접속기록용 (요청 조건·정보주체)
 	}
 
+	/**
+	 * 폼 파라미터로 받기 (첨부 업로드 multipart / 다운로드 form POST).
+	 * 넥사크로의 FileUpTransfer·FileDownTransfer는 XML이 아니라 폼 필드로 보낸다 → 같은 NxRequest로 받아
+	 * 세션 주입(getVariable의 session)·접속기록(AccessLogContext)이 XML 통신과 똑같이 동작하게 한다
+	 */
+	public void receiveFormData(HttpServletRequest request) {
+		this.user = SessionUtil.getUser(request);
+		NxPlatformData pd = new NxPlatformData();
+		for (Map.Entry<String, String[]> e : request.getParameterMap().entrySet()) {
+			if (e.getValue() != null && e.getValue().length > 0) {
+				pd.setVariable(e.getKey(), e.getValue()[0]);
+			}
+		}
+		this.data = pd;
+		AccessLogContext.request(request, this.data);
+	}
+
 	/** 테스트·내부용 */
 	public void setPlatformData(NxPlatformData data, SessionUser user) {
 		this.data = data;

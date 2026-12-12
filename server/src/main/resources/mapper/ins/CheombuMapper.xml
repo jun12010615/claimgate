@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	사고 첨부 서류 (sg01_001_t / ss01_001_t / ss01_002_t 공통)
+	- 삭제는 DEL_YN = 'Y' 표시만 (파일·행 보존)
+	- 등록자·삭제자는 세션 사용자만 (#{session.USER_NO})
+-->
+<mapper namespace="CheombuMapper">
+
+	<!-- 권한 판단용: 상태, 담당 사정사, 심사자 팀 (결재 화면 범위) -->
+	<select id="selectSago" parameterType="HashMap" resultType="HashMap">
+		SELECT S.SAGO_NO
+		     , S.SANGTAE_CD
+		     , S.DAMDANG_NO
+		     , U.TEAM_CD                                     AS SIMSA_TEAM_CD
+		  FROM SG_SAGO_M S
+		  LEFT OUTER JOIN SS_SIMSA_M M
+		    ON M.SAGO_NO = S.SAGO_NO
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = M.SIMSA_ID
+		 WHERE S.SAGO_NO = #{SAGO_NO}
+	</select>
+
+	<select id="selectSagoForUpdate" parameterType="HashMap" resultType="String">
+		SELECT SAGO_NO
+		  FROM SG_SAGO_M
+		 WHERE SAGO_NO = #{SAGO_NO}
+		   FOR UPDATE
+	</select>
+
+	<select id="selectList" parameterType="HashMap" resultType="HashMap">
+		SELECT C.CHEOMBU_NO
+		     , C.SAGO_NO
+		     , C.SEORYU_CD
+		     , C.FILE_NM
+		     , C.FILE_EXT
+		     , C.FILE_SIZE
+		     , C.INS_ID
+		     , U.USER_NM                                     AS INS_NM
+		     , TO_CHAR(C.INS_DT, 'YYYY-MM-DD HH24:MI')       AS INS_DT
+		     , C.INS_PGM
+		     , CASE WHEN C.INS_ID = #{session.USER_NO} THEN 'Y' ELSE 'N' END AS MY_YN
+		  FROM SG_CHEOMBU_M C
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = C.INS_ID
+		 WHERE C.SAGO_NO = #{SAGO_NO}
+		   AND C.DEL_YN  = 'N'
+		 ORDER BY C.SEORYU_CD
+		        , C.CHEOMBU_NO
+	</select>
+
+	<select id="selectCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM SG_CHEOMBU_M
+		 WHERE SAGO_NO = #{SAGO_NO}
+		   AND DEL_YN  = 'N'
+	</select>
+
+	<!-- 다운로드 대상 (사고번호까지 맞아야 함: 다른 사고 서류 번호를 대도 못 받게) -->
+	<select id="selectFile" parameterType="HashMap" resultType="HashMap">
+		SELECT CHEOMBU_NO
+		     , FILE_NM
+		     , SAVE_PATH
+		     , FILE_HASH
+		  FROM SG_CHEOMBU_M
+		 WHERE CHEOMBU_NO = #{CHEOMBU_NO}
+		   AND SAGO_NO    = #{SAGO_NO}
+		   AND DEL_YN     = 'N'
+	</select>
+
+	<select id="selectNewNo" resultType="java.lang.Long">
+		SELECT SQ_SG_CHEOMBU.NEXTVAL FROM DUAL
+	</select>
+
+	<insert id="insertCheombu" parameterType="HashMap">
+		INSERT INTO SG_CHEOMBU_M (
+		       CHEOMBU_NO
+		     , SAGO_NO
+		     , SEORYU_CD
+		     , FILE_NM
+		     , FILE_EXT
+		     , FILE_SIZE
+		     , SAVE_PATH
+		     , FILE_HASH
+		     , DEL_YN
+		     , INS_ID
+		     , INS_DT
+		     , INS_PGM
+		) VALUES (
+		       #{CHEOMBU_NO}
+		     , #{SAGO_NO}
+		     , #{SEORYU_CD}
+		     , #{FILE_NM}
+		     , #{FILE_EXT}
+		     , #{FILE_SIZE}
+		     , #{SAVE_PATH}
+		     , #{FILE_HASH}
+		     , 'N'
+		     , #{session.USER_NO}
+		     , SYSDATE
+		     , #{INS_PGM}
+		)
+	</insert>
+
+	<!-- 삭제 표시: 올린 본인 것만 -->
+	<update id="updateDel" parameterType="HashMap">
+		UPDATE SG_CHEOMBU_M
+		   SET DEL_YN     = 'Y'
+		     , DEL_ID     = #{session.USER_NO}
+		     , DEL_DT     = SYSDATE
+		 WHERE CHEOMBU_NO = #{CHEOMBU_NO}
+		   AND SAGO_NO    = #{SAGO_NO}
+		   AND DEL_YN     = 'N'
+		   AND INS_ID     = #{session.USER_NO}
+	</update>
+</mapper>

@@ -35,6 +35,10 @@
 		          FROM SS_AI_GEOMTO_M A
 		         WHERE A.SAGO_NO = S.SAGO_NO
 		           AND A.RSLT_CD = '01')                      AS AI_YN    /* 사정사가 받은 AI 검토(성공) 있음 */
+		     , (SELECT COUNT(*)
+		          FROM SG_CHEOMBU_M C
+		         WHERE C.SAGO_NO = S.SAGO_NO
+		           AND C.DEL_YN  = 'N')                       AS CHEOMBU_CNT
 		     , S.VERSION_NO
 		  FROM SG_SAGO_M S
 		  JOIN SS_SIMSA_M M

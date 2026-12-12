@@ -76,6 +76,7 @@
           <Layouts>
             <Layout>
               <Static id="staTitle" taborder="0" text="심사 내용" left="16" top="8" width="200" height="24" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Button id="btnCheombu" taborder="30" text="첨부 서류" right="154" top="6" width="110" height="26" border="1px solid #c9d1de" borderRadius="13px" font="bold 12px/normal &quot;Malgun Gothic&quot;" onclick="divSimsa_btnCheombu_onclick" enable="false" tooltiptext="진단서·영수증·사진 등 사고 서류 (올리기·지우기는 역할과 사고 상태에 따라 서버가 허용)"/>
               <Button id="btnAi" taborder="10" text="✦ AI 검토 결과" right="16" top="6" width="130" height="26" background="#eef3fb" color="#1b3a6b" border="1px solid #9fb6dc" borderRadius="13px" font="bold 12px/normal &quot;Malgun Gothic&quot;" onclick="divSimsa_btnAi_onclick" enable="false" tooltiptext="담당 사정사가 심사 중에 받은 AI 검토 결과 (새로 실행하지 않음, 비용 없음)"/>
               <Static id="staSONHAE_AMT" taborder="1" text="손해액" left="16" top="40" width="64" height="28"/>
               <MaskEdit id="mskSONHAE_AMT" taborder="2" left="80" top="40" width="100" height="28" type="number" format="#,##0" textAlign="right" readonly="true"/>
@@ -142,6 +143,7 @@
           <Column id="JIGEUP_NO" type="STRING" size="15"/>
           <Column id="JIGEUP_AMT" type="BIGDECIMAL" size="16"/>
           <Column id="AI_YN" type="STRING" size="1"/>
+          <Column id="CHEOMBU_CNT" type="STRING" size="5"/>
           <Column id="VERSION_NO" type="BIGDECIMAL" size="10"/>
         </ColumnInfo>
       </Dataset>
@@ -220,6 +222,7 @@
 /************************************************************************************************
  * FORM 변수 선언 영역
  ************************************************************************************************/
+this.fv_cheombuCnt = {};      // 팝업에서 바뀐 첨부 건수 (사고번호 → 건수, 재조회 때 비움)
 this.fv_canGyeoljae = false;   // 결재 가능 권한 (팀장·관리자)
 this.fv_idemKey     = "";      // 현재 선택 행의 승인 요청키
 this.fv_idemSagoNo  = "";      // 요청키를 만든 사고번호
@@ -324,6 +327,7 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 			break;
 
 		case "SELECT_MAIN":
+			this.fv_cheombuCnt = {};
 			this.gfn_getDatasetCount(this.dsMain, this.staGrdMainCount);
 			this.fnSetDetail();
 			break;
@@ -419,6 +423,7 @@ this.fnSetDetail = function() {
 	objS.btnAi.set_text(bAi ? "✦ AI 검토 결과" : "AI 검토 없음");
 	objS.btnAi.set_background(bAi ? "#eef3fb" : "#f2f3f5");
 	objS.btnAi.set_color(bAi ? "#1b3a6b" : "#9aa3b2");
+	this.fnSetCheombuButton(nRow);
 };
 
 /* 함수설명 : AI 검토 결과 팝업 (조회 전용, 서버는 결재 화면 권한으로 확인)
@@ -442,6 +447,12 @@ this.fnPopAi = function() {
  * Parameter : strId - 팝업 ID, strVal - 반환값
  */
 this.fnPopupCallback = function(strId, strVal) {
+	if (strId == "popCheombu") {
+		// 남은 첨부 건수 → 버튼 표시만 갱신 (dsMain을 고치면 저장 대상 행으로 바뀌므로 건드리지 않음)
+		this.fv_cheombuCnt[this.dsMain.getColumn(this.dsMain.rowposition, "SAGO_NO")] = strVal;
+		this.fnSetCheombuButton(this.dsMain.rowposition);
+		return;
+	}
 };
 
 /* 함수설명 : 결재 입력값 초기화
@@ -551,9 +562,44 @@ this.fnPreReject = function() {
 	return this.gfnConfirmMsg("심사중 상태로 반려하시겠습니까?");
 };
 
+/* 함수설명 : 첨부 서류 버튼 (건수 표시, 새로 입력 중인 행은 저장 후 가능)
+ * Parameter : nRow - 행
+ */
+this.fnSetCheombuButton = function(nRow) {
+	var objBtn = this.divSimsa.form.btnCheombu;
+	var bOk    = (nRow >= 0 && this.dsMain.getRowType(nRow) != Dataset.ROWTYPE_INSERT);
+	var sCnt   = "";
+	if (bOk) {
+		var sSagoNo = this.dsMain.getColumn(nRow, "SAGO_NO");
+		sCnt = this.gfnNvl(this.fv_cheombuCnt[sSagoNo], this.gfnNvl(this.dsMain.getColumn(nRow, "CHEOMBU_CNT"), "0"));
+	}
+	objBtn.set_enable(bOk);
+	objBtn.set_text(bOk ? "첨부 서류 " + sCnt + "건" : "첨부 서류");
+};
+
+/* 함수설명 : 첨부 서류 팝업 (권한은 이 화면 기준으로 서버가 판단)
+ * Parameter :
+ */
+this.fnPopCheombu = function() {
+	var nRow = this.dsMain.rowposition;
+	if (nRow < 0) return;
+	var oArg = {
+		  paramSAGO_NO : this.dsMain.getColumn(nRow, "SAGO_NO")
+		, paramSCREEN  : "ss01_002_t"
+	};
+	var oOption = { titletext : "첨부 서류", width : 780, height : 510 };
+	this.gfnOpenPopup("popCheombu", "pop::cheombu_p.xfdl", oArg, "fnPopupCallback", oOption);
+};
+
 /************************************************************************************************
  * 각 COMPONENT 별 EVENT 영역
 ************************************************************************************************/
+
+this.divSimsa_btnCheombu_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.fnPopCheombu();
+};
+
 this.divSearch_btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
 {
 	this.gfnUpdateToDatasetAll(this);

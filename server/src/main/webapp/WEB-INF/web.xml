@@ -35,6 +35,13 @@
 			<param-value>/WEB-INF/dispatcher-servlet.xml</param-value>
 		</init-param>
 		<load-on-startup>1</load-on-startup>
+		<!-- 첨부 업로드 (Servlet 3.0 multipart). 업무 한도(파일 10MB·요청 5개)는 서비스가 사용자 메시지로 거절하고,
+		     여기 한도는 그보다 크게 둔 바깥 방어선 (이걸 넘으면 Tomcat이 요청을 끊어 화면에 메시지가 안 갈 수 있음) -->
+		<multipart-config>
+			<max-file-size>31457280</max-file-size>
+			<max-request-size>62914560</max-request-size>
+			<file-size-threshold>1048576</file-size-threshold>
+		</multipart-config>
 	</servlet>
 	<servlet-mapping>
 		<servlet-name>dispatcher</servlet-name>

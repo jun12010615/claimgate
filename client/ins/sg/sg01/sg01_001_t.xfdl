@@ -84,7 +84,8 @@
           <Layouts>
             <Layout>
               <Static id="staDetailTitle" taborder="0" text="접수 상세" left="16" top="8" width="200" height="24" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
-              <Static id="staUISIM" taborder="1" text="" left="220" top="6" right="16" height="28" padding="0px 10px" borderRadius="4px" font="normal 12px/normal &quot;Malgun Gothic&quot;"/>
+              <Button id="btnCheombu" taborder="30" text="첨부 서류" right="16" top="6" width="110" height="26" border="1px solid #c9d1de" borderRadius="13px" font="bold 12px/normal &quot;Malgun Gothic&quot;" onclick="divDetail_btnCheombu_onclick" enable="false" tooltiptext="진단서·영수증·사진 등 사고 서류 (올리기·지우기는 역할과 사고 상태에 따라 서버가 허용)"/>
+              <Static id="staUISIM" taborder="1" text="" left="220" top="6" right="134" height="28" padding="0px 10px" borderRadius="4px" font="normal 12px/normal &quot;Malgun Gothic&quot;"/>
               <Static id="staSAGO_NO" taborder="2" text="사고번호" left="16" top="44" width="72" height="28"/>
               <Edit id="edtSAGO_NO" taborder="3" left="88" top="44" width="160" height="28" readonly="true" displaynulltext="저장 시 자동 채번"/>
               <Static id="staJEUNGGWON_NO" taborder="4" text="증권번호 *" left="272" top="44" width="72" height="28"/>
@@ -149,6 +150,7 @@
           <Column id="UISIM_JEOMSU" type="BIGDECIMAL" size="3"/>
           <Column id="UISIM_DEUNGGEUP_CD" type="STRING" size="1"/>
           <Column id="UISIM_GEUNGEO" type="STRING" size="1000"/>
+          <Column id="CHEOMBU_CNT" type="STRING" size="5"/>
           <Column id="VERSION_NO" type="BIGDECIMAL" size="10"/>
         </ColumnInfo>
       </Dataset>
@@ -218,6 +220,7 @@
 /************************************************************************************************
  * FORM 변수 선언 영역
  ************************************************************************************************/
+this.fv_cheombuCnt = {};      // 팝업에서 바뀐 첨부 건수 (사고번호 → 건수, 재조회 때 비움)
 this.fv_canJeopsu   = false;   // 접수·내용수정·접수취소 가능
 this.fv_canBaejeong = false;   // 배정 가능
 this.fv_dsCheckArr  = [];      // 메뉴 이동·로그아웃 전 미저장 확인 대상
@@ -301,6 +304,7 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 			break;
 
 		case "SELECT_MAIN":
+			this.fv_cheombuCnt = {};
 			this.gfn_getDatasetCount(this.dsMain, this.staGrdMainCount);
 			if (this.dsMain.getRowCount() == 0) {
 				this.fnSetDetail();
@@ -320,6 +324,12 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 this.fnPopupCallback = function(strId, strVal) {
 	if (this.gfnIsNull(strVal)) return;
 
+	if (strId == "popCheombu") {
+		// 남은 첨부 건수 → 버튼 표시만 갱신 (dsMain을 고치면 저장 대상 행으로 바뀌므로 건드리지 않음)
+		this.fv_cheombuCnt[this.dsMain.getColumn(this.dsMain.rowposition, "SAGO_NO")] = strVal;
+		this.fnSetCheombuButton(this.dsMain.rowposition);
+		return;
+	}
 	if (strId == "popSajeongsa") {
 		var dsRtn = new Dataset();
 		dsRtn.loadXML(strVal);
@@ -431,6 +441,7 @@ this.fnSetDetail = function() {
 	objD.btnDAMDANG_NO.set_enable(bAssign);
 
 	this.fnSetUisim(nRow, bNew);
+	this.fnSetCheombuButton(nRow);
 };
 
 /* 함수설명 : Gate 1 의심 등급·근거 표시
@@ -489,9 +500,44 @@ this.fnPopSajeongsa = function(callType) {
 	this.gfnOpenPopup("popSajeongsa", "pop::sajeongsa_p.xfdl", oArg, "fnPopupCallback", oOption);
 };
 
+/* 함수설명 : 첨부 서류 버튼 (건수 표시, 새로 입력 중인 행은 저장 후 가능)
+ * Parameter : nRow - 행
+ */
+this.fnSetCheombuButton = function(nRow) {
+	var objBtn = this.divDetail.form.btnCheombu;
+	var bOk    = (nRow >= 0 && this.dsMain.getRowType(nRow) != Dataset.ROWTYPE_INSERT);
+	var sCnt   = "";
+	if (bOk) {
+		var sSagoNo = this.dsMain.getColumn(nRow, "SAGO_NO");
+		sCnt = this.gfnNvl(this.fv_cheombuCnt[sSagoNo], this.gfnNvl(this.dsMain.getColumn(nRow, "CHEOMBU_CNT"), "0"));
+	}
+	objBtn.set_enable(bOk);
+	objBtn.set_text(bOk ? "첨부 서류 " + sCnt + "건" : "첨부 서류");
+};
+
+/* 함수설명 : 첨부 서류 팝업 (권한은 이 화면 기준으로 서버가 판단)
+ * Parameter :
+ */
+this.fnPopCheombu = function() {
+	var nRow = this.dsMain.rowposition;
+	if (nRow < 0) return;
+	var oArg = {
+		  paramSAGO_NO : this.dsMain.getColumn(nRow, "SAGO_NO")
+		, paramSCREEN  : "sg01_001_t"
+	};
+	var oOption = { titletext : "첨부 서류", width : 780, height : 510 };
+	this.gfnOpenPopup("popCheombu", "pop::cheombu_p.xfdl", oArg, "fnPopupCallback", oOption);
+};
+
 /************************************************************************************************
  * 각 COMPONENT 별 EVENT 영역
 ************************************************************************************************/
+
+this.divDetail_btnCheombu_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.fnPopCheombu();
+};
+
 /* 함수설명 : 조회 버튼 클릭
  * Parameter :
  */

@@ -72,7 +72,7 @@ CREATE TABLE CM_JEOPSOK_LOG_H (
      , USER_NO        VARCHAR2(20)              NOT NULL
      , PGM_ID         VARCHAR2(30)
      , REQ_URL        VARCHAR2(200)             NOT NULL
-     , SUHAENG_GB     VARCHAR2(1)                             /* R 조회 / W 변경 / A AI 요청 */
+     , SUHAENG_GB     VARCHAR2(1)                             /* R 조회 / W 변경 / A AI 요청 / D 파일 다운로드 */
      , JOHOE_JOGEON   VARCHAR2(1000)                          /* 요청 조건 (이름·연락처 마스킹, 비밀번호 제외) */
      , DAESANG_INFO   VARCHAR2(1000)                          /* 처리한 정보주체 (사고번호·사번, 최대 20개 + 외 N건) */
      , RSLT_CNT       NUMBER(10)                              /* 응답 행 수 (대량 조회 점검용) */
@@ -358,3 +358,30 @@ CREATE TABLE SS_AI_PYEONGGA_M (
 
 COMMENT ON TABLE  SS_AI_PYEONGGA_M             IS 'AI 심사 보조 항목 평가';
 COMMENT ON COLUMN SS_AI_PYEONGGA_M.PYEONGGA_CD IS '01 도움됨 / 02 틀림 (평가 취소는 행 삭제)';
+
+/* ---------- 사고 첨부 서류 (진단서·영수증·사진 등). 파일은 디스크(file.upload.dir), 여기는 목록·무결성 정보 ---------- */
+CREATE TABLE SG_CHEOMBU_M (
+       CHEOMBU_NO          NUMBER(10)              NOT NULL
+     , SAGO_NO             VARCHAR2(15)            NOT NULL
+     , SEORYU_CD           VARCHAR2(2)             NOT NULL     /* SG040 서류 구분 */
+     , FILE_NM             VARCHAR2(300)           NOT NULL     /* 올린 사람의 파일 이름 (표시·다운로드 이름으로만 씀) */
+     , FILE_EXT            VARCHAR2(10)            NOT NULL
+     , FILE_SIZE           NUMBER(12)              NOT NULL
+     , SAVE_PATH           VARCHAR2(100)           NOT NULL     /* 저장 폴더 기준 상대 경로 yyyyMM/UUID (사용자 입력을 경로에 쓰지 않음) */
+     , FILE_HASH           CHAR(64)                NOT NULL     /* SHA-256. 내려줄 때 다시 계산해 대조 → 손상·변조 감지 */
+     , DEL_YN              CHAR(1)       DEFAULT 'N' NOT NULL   /* 삭제는 표시만 (증빙 보존) */
+     , INS_ID              VARCHAR2(20)            NOT NULL
+     , INS_DT              DATE          DEFAULT SYSDATE NOT NULL
+     , INS_PGM             VARCHAR2(30)
+     , DEL_ID              VARCHAR2(20)
+     , DEL_DT              DATE
+     , CONSTRAINT PK_SG_CHEOMBU_M PRIMARY KEY (CHEOMBU_NO)
+     , CONSTRAINT FK_SG_CHEOMBU_M_01 FOREIGN KEY (SAGO_NO) REFERENCES SG_SAGO_M (SAGO_NO)
+     , CONSTRAINT CK_SG_CHEOMBU_M_DEL CHECK (DEL_YN IN ('Y', 'N'))
+);
+
+CREATE INDEX IX_SG_CHEOMBU_M_01 ON SG_CHEOMBU_M (SAGO_NO, DEL_YN);
+CREATE SEQUENCE SQ_SG_CHEOMBU START WITH 1 INCREMENT BY 1;
+
+COMMENT ON TABLE  SG_CHEOMBU_M           IS '사고 첨부 서류';
+COMMENT ON COLUMN SG_CHEOMBU_M.SAVE_PATH IS '실제 위치 = file.upload.dir + / + SAVE_PATH';
