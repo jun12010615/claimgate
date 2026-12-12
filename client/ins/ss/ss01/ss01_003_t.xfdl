@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="ss01_003_t" width="1146" height="664" titletext="AI 품질 현황" background="#ffffff" onload="form_onload">
+    <Layouts>
+      <Layout width="1146" height="664" screenid="Desktop_screen">
+        <Div id="divSearch" taborder="0" left="16" top="12" right="16" height="52" background="#f6f8fb" border="1px solid #dfe3eb" borderRadius="6px" formscrollbartype="none none" onkeyup="divSearch_onkeyup">
+          <Layouts>
+            <Layout>
+              <Static id="staDT" taborder="0" text="검토일" left="16" top="11" width="50" height="28" font="bold 13px/normal &quot;Malgun Gothic&quot;"/>
+              <Calendar id="calFROM_DT" taborder="1" left="68" top="11" width="120" height="28" dateformat="yyyy-MM-dd"/>
+              <Static id="staTilde" taborder="2" text="~" left="192" top="11" width="14" height="28" textAlign="center"/>
+              <Calendar id="calTO_DT" taborder="3" left="208" top="11" width="120" height="28" dateformat="yyyy-MM-dd"/>
+              <Static id="staGuide" taborder="4" text="프롬프트 버전(AiPrompt.VERSION)을 올리면 새 줄이 생겨 전후 품질을 비교할 수 있습니다 (최대 366일)" left="348" top="11" width="600" height="28" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+              <Button id="btnSearch" taborder="5" text="조회" right="16" top="10" width="80" height="30" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 14px/normal &quot;Malgun Gothic&quot;" onclick="divSearch_btnSearch_onclick"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staMainTitle" taborder="1" text="프롬프트 버전 × 모델" left="18" top="72" width="220" height="28" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+        <Static id="staLegend" taborder="2" text="환각률 = 원문에 없는 인용 / 인용 (자동)  ·  도움 비율 = 도움됨 / 평가 (담당자)  ·  실패율 = 실패·거절 / 검토" left="240" top="72" right="16" height="28" textAlign="right" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+        <Grid id="grdMain" taborder="3" left="16" top="104" right="16" height="190" binddataset="dsMain" autofittype="none" selecttype="row" oncellclick="grdMain_oncellclick">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="80"/>
+                <Column size="140"/>
+                <Column size="170"/>
+                <Column size="50"/>
+                <Column size="50"/>
+                <Column size="64"/>
+                <Column size="60"/>
+                <Column size="100"/>
+                <Column size="50"/>
+                <Column size="110"/>
+                <Column size="64"/>
+                <Column size="56"/>
+                <Column size="50"/>
+                <Column size="90"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="프롬프트"/>
+                <Cell col="1" text="모델"/>
+                <Cell col="2" text="검토 기간"/>
+                <Cell col="3" text="검토"/>
+                <Cell col="4" text="성공"/>
+                <Cell col="5" text="실패율"/>
+                <Cell col="6" text="평균 초"/>
+                <Cell col="7" text="평균 토큰(입/출)"/>
+                <Cell col="8" text="항목"/>
+                <Cell col="9" text="환각률"/>
+                <Cell col="10" text="평가 항목"/>
+                <Cell col="11" text="도움됨"/>
+                <Cell col="12" text="틀림"/>
+                <Cell col="13" text="도움 비율"/>
+              </Band>
+              <Band id="body">
+                <Cell text="bind:PROMPT_VER" textAlign="center" font="bold 12px/normal &quot;Malgun Gothic&quot;"/>
+                <Cell col="1" text="bind:MODEL_ID"/>
+                <Cell col="2" text="expr:FIRST_DT + ' ~ ' + LAST_DT" textAlign="center"/>
+                <Cell col="3" text="bind:GEOMTO_CNT" textAlign="right"/>
+                <Cell col="4" text="bind:OK_CNT" textAlign="right"/>
+                <Cell col="5" text="expr:comp.parent.fnPct(FAIL_RATE)" textAlign="right"/>
+                <Cell col="6" text="bind:AVG_SOYO_SEC" textAlign="right"/>
+                <Cell col="7" text="expr:comp.parent.fnNvl(AVG_IN_TOKEN) + ' / ' + comp.parent.fnNvl(AVG_OUT_TOKEN)" textAlign="center"/>
+                <Cell col="8" text="bind:ITEM_CNT" textAlign="right"/>
+                <Cell col="9" text="expr:comp.parent.fnHwangakText(currow)" displaytype="decoratetext" textAlign="center"/>
+                <Cell col="10" text="bind:PYEONGGA_ITEM_CNT" textAlign="right"/>
+                <Cell col="11" text="bind:DOUM_CNT" textAlign="right" color="#1b6b3a"/>
+                <Cell col="12" text="bind:TEULLIM_CNT" textAlign="right" color="#b3261e"/>
+                <Cell col="13" text="expr:comp.parent.fnDoumText(currow)" displaytype="decoratetext" textAlign="center"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Static id="staListTitle" taborder="4" text="평가된 항목" left="18" top="306" width="420" height="28" font="bold 14px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+        <Radio id="rdoPYEONGGA_CD" taborder="5" left="440" top="306" width="200" height="28" innerdataset="@dsPyeonggaRdo" codecolumn="COM_CD" datacolumn="CD_NM" direction="vertical" columncount="2" font="bold 13px/normal &quot;Malgun Gothic&quot;" onitemchanged="rdoPYEONGGA_CD_onitemchanged"/>
+        <Static id="staListCount" taborder="6" text="총 0건" left="660" top="306" right="16" height="28" textAlign="right" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Grid id="grdPyeongga" taborder="7" left="16" top="338" right="16" bottom="12" binddataset="dsPyeongga" autofittype="col" selecttype="row" autosizingtype="row" extendsizetype="row">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="120"/>
+                <Column size="130"/>
+                <Column size="100"/>
+                <Column size="50"/>
+                <Column size="330"/>
+                <Column size="240"/>
+                <Column size="70"/>
+                <Column size="70"/>
+              </Columns>
+              <Rows>
+                <Row size="30" band="head"/>
+                <Row size="30"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="평가일시"/>
+                <Cell col="1" text="사고번호"/>
+                <Cell col="2" text="구분"/>
+                <Cell col="3" text="중요도"/>
+                <Cell col="4" text="AI가 제안한 내용"/>
+                <Cell col="5" text="근거 인용"/>
+                <Cell col="6" text="평가자"/>
+                <Cell col="7" text="평가 화면"/>
+              </Band>
+              <Band id="body">
+                <Cell text="bind:PYEONGGA_DT" textAlign="center"/>
+                <Cell col="1" text="bind:SAGO_NO"/>
+                <Cell col="2" text="bind:GUBUN_CD" displaytype="combotext" combodataset="dsGubunCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+                <Cell col="3" text="bind:JUNGYODO_CD" displaytype="combotext" combodataset="dsJungyodoCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
+                <Cell col="4" text="bind:NAEYONG" wordWrap="char"/>
+                <Cell col="5" text="expr:comp.parent.fnInyongText(currow)" displaytype="decoratetext" wordWrap="char"/>
+                <Cell col="6" text="bind:USER_NM" textAlign="center"/>
+                <Cell col="7" text="expr:PGM_ID == 'ss01_002_t' ? '결재' : '심사'" textAlign="center"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="dsSch">
+        <ColumnInfo>
+          <Column id="FROM_DT" type="STRING" size="8"/>
+          <Column id="TO_DT" type="STRING" size="8"/>
+          <Column id="PYEONGGA_CD" type="STRING" size="2"/>
+          <Column id="PROMPT_VER" type="STRING" size="20"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="PYEONGGA_CD">02</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsMain" useclientlayout="true">
+        <ColumnInfo>
+          <Column id="PROMPT_VER" type="STRING" size="20"/>
+          <Column id="MODEL_ID" type="STRING" size="50"/>
+          <Column id="GEOMTO_CNT" type="INT" size="10"/>
+          <Column id="OK_CNT" type="INT" size="10"/>
+          <Column id="FAIL_CNT" type="INT" size="10"/>
+          <Column id="REFUSE_CNT" type="INT" size="10"/>
+          <Column id="FAIL_RATE" type="STRING" size="10"/>
+          <Column id="AVG_SOYO_SEC" type="STRING" size="10"/>
+          <Column id="AVG_IN_TOKEN" type="STRING" size="10"/>
+          <Column id="AVG_OUT_TOKEN" type="STRING" size="10"/>
+          <Column id="ITEM_CNT" type="INT" size="10"/>
+          <Column id="INYONG_CNT" type="INT" size="10"/>
+          <Column id="INYONG_N_CNT" type="INT" size="10"/>
+          <Column id="HWANGAK_RATE" type="STRING" size="10"/>
+          <Column id="PYEONGGA_ITEM_CNT" type="INT" size="10"/>
+          <Column id="DOUM_CNT" type="INT" size="10"/>
+          <Column id="TEULLIM_CNT" type="INT" size="10"/>
+          <Column id="DOUM_RATE" type="STRING" size="10"/>
+          <Column id="FIRST_DT" type="STRING" size="10"/>
+          <Column id="LAST_DT" type="STRING" size="10"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsPyeongga" useclientlayout="true">
+        <ColumnInfo>
+          <Column id="PYEONGGA_DT" type="STRING" size="16"/>
+          <Column id="PYEONGGA_CD" type="STRING" size="2"/>
+          <Column id="PROMPT_VER" type="STRING" size="20"/>
+          <Column id="MODEL_ID" type="STRING" size="50"/>
+          <Column id="SAGO_NO" type="STRING" size="15"/>
+          <Column id="GEOMTO_NO" type="STRING" size="10"/>
+          <Column id="ITEM_SEQ" type="STRING" size="3"/>
+          <Column id="GUBUN_CD" type="STRING" size="2"/>
+          <Column id="JUNGYODO_CD" type="STRING" size="1"/>
+          <Column id="NAEYONG" type="STRING" size="1000"/>
+          <Column id="INYONG" type="STRING" size="1000"/>
+          <Column id="INYONG_HWAGIN_YN" type="STRING" size="1"/>
+          <Column id="USER_NO" type="STRING" size="20"/>
+          <Column id="USER_NM" type="STRING" size="50"/>
+          <Column id="PGM_ID" type="STRING" size="30"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsPyeonggaRdo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="2"/>
+          <Column id="CD_NM" type="STRING" size="20"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="COM_CD">02</Col>
+            <Col id="CD_NM">틀림</Col>
+          </Row>
+          <Row>
+            <Col id="COM_CD">01</Col>
+            <Col id="CD_NM">도움됨</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="dsGubunCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsJungyodoCbo">
+        <ColumnInfo>
+          <Column id="COM_CD" type="STRING" size="20"/>
+          <Column id="CD_NM" type="STRING" size="100"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+    <Bind>
+      <BindItem id="item0" compid="divSearch.form.calFROM_DT" propid="value" datasetid="dsSch" columnid="FROM_DT"/>
+      <BindItem id="item1" compid="divSearch.form.calTO_DT" propid="value" datasetid="dsSch" columnid="TO_DT"/>
+      <BindItem id="item2" compid="rdoPYEONGGA_CD" propid="value" datasetid="dsSch" columnid="PYEONGGA_CD"/>
+    </Bind>
+    <Script type="xscript5.1"><![CDATA[/*******************************************************************************
+ * 화면명      : ss01_003_t
+ * 화면설명    : 심사관리 > AI 품질 현황 (관리자 전용, 조회만)
+ * 작성자      : 강준일
+ * 작성일      : 2026.12.12
+ *
+ * AI 심사 보조를 "넣었다"에서 끝내지 않고 "얼마나 쓸모 있었나"를 숫자로 본다
+ *   - 위 : 프롬프트 버전 × 모델별 검토 수·실패율·응답 시간·토큰·환각률(자동)·도움 비율(담당자 평가)
+ *   - 아래: 위에서 고른 버전의 "틀림"(또는 도움됨) 평가 항목 → 다음 프롬프트를 고칠 재료
+ * 평가는 담당 사정사(심사 등록)·결재 팀장(심사 결재)이 AI 팝업에서 항목마다 남긴다
+ ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+
+/***********************************************************************************************
+ * FORM EVENT 영역(onload)
+ ***********************************************************************************************/
+/* 함수설명 : [필수] Form Load 이벤트
+ * Parameter :
+ */
+this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
+{
+	this.gfnFormOnLoad(this);
+
+	// 기본 조회기간: 최근 90일
+	this.dsSch.setColumn(0, "FROM_DT", this.gfnGetDate(-90));
+	this.dsSch.setColumn(0, "TO_DT",   this.gfnGetDate());
+
+	this.fnComboLoad();   // 콤보 → 콜백에서 조회
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 버전·모델별 지표 조회
+ * Parameter :
+ */
+this.fnSelectMain = function() {
+	var strArg  = " FROM_DT=" + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "FROM_DT"), ""));
+	    strArg += " TO_DT="   + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "TO_DT"), ""));
+
+	this.gfnTransaction("SELECT_MAIN"
+					   ,"/ss01_003_t/selectMain.do"
+					   ,""
+					   ,"dsMain=dsResult"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/* 함수설명 : 평가된 항목 조회 (선택한 프롬프트 버전)
+ * Parameter :
+ */
+this.fnSelectPyeongga = function() {
+	var nRow = this.dsMain.rowposition;
+	if (nRow < 0) {
+		this.dsPyeongga.clearData();
+		this.fnSetListTitle();
+		return;
+	}
+	this.dsSch.setColumn(0, "PROMPT_VER", this.dsMain.getColumn(nRow, "PROMPT_VER"));
+
+	var strArg  = " FROM_DT="     + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "FROM_DT"), ""));
+	    strArg += " TO_DT="       + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "TO_DT"), ""));
+	    strArg += " PYEONGGA_CD=" + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "PYEONGGA_CD"), "02"));
+	    strArg += " PROMPT_VER="  + nexacro.wrapQuote(this.gfnNvl(this.dsSch.getColumn(0, "PROMPT_VER"), ""));
+
+	this.gfnTransaction("SELECT_PYEONGGA"
+					   ,"/ss01_003_t/selectPyeongga.do"
+					   ,""
+					   ,"dsPyeongga=dsResult"
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	if (nErrorCode < 0) { return; }
+
+	switch (strSvcID) {
+		case "LOAD":
+			this.fnSelectMain();
+			break;
+
+		case "SELECT_MAIN":
+			if (this.dsMain.rowcount == 0) {
+				this.staMainTitle.set_text("프롬프트 버전 × 모델 (검토 없음)");
+			} else {
+				this.staMainTitle.set_text("프롬프트 버전 × 모델 (" + this.dsMain.rowcount + "개)");
+			}
+			this.fnSelectPyeongga();   // 첫 줄(가장 최근 버전)의 평가 항목
+			break;
+
+		case "SELECT_PYEONGGA":
+			this.fnSetListTitle();
+			break;
+	}
+};
+
+/************************************************************************************************
+ * 사용자 FUNCTION 영역
+************************************************************************************************/
+/* 함수설명 : [필수] 공통 콤보 Load 함수
+ * Parameter :
+ */
+this.fnComboLoad = function() {
+	var arrParamData = [
+		 ["dsGubunCbo"   , "SS030", "", ""]
+		,["dsJungyodoCbo", "SS040", "", ""]
+	];
+	this.gfnComCodBasic2("LOAD", arrParamData, "fnCallback", true);
+};
+
+/* 함수설명 : 아래 목록 제목·건수
+ * Parameter :
+ */
+this.fnSetListTitle = function() {
+	var nRow = this.dsMain.rowposition;
+	var sCd  = this.gfnNvl(this.dsSch.getColumn(0, "PYEONGGA_CD"), "02");
+	this.staListTitle.set_text("평가된 항목" + (nRow >= 0 ? "  —  프롬프트 " + this.dsMain.getColumn(nRow, "PROMPT_VER") : ""));
+	this.staListCount.set_text((sCd == "02" ? "틀림" : "도움됨") + " " + this.dsPyeongga.rowcount + "건"
+		+ (this.dsPyeongga.rowcount >= 500 ? " (최근 500건까지)" : ""));
+};
+
+/* 함수설명 : 비율 표시 (값이 없으면 -)
+ * Parameter : vRate - 비율
+ */
+this.fnPct = function(vRate) {
+	return this.gfnIsNull(vRate) ? "-" : String(vRate) + "%";
+};
+
+/* 함수설명 : 빈 값이면 -
+ * Parameter : v - 값
+ */
+this.fnNvl = function(v) {
+	return this.gfnIsNull(v) ? "-" : String(v);
+};
+
+/* 함수설명 : 환각률 (원문에 없는 인용 수 / 인용 수), 0보다 크면 빨간색
+ * Parameter : nRow - 행
+ */
+this.fnHwangakText = function(nRow) {
+	var vRate = this.dsMain.getColumn(nRow, "HWANGAK_RATE");
+	var sCnt  = " (" + this.dsMain.getColumn(nRow, "INYONG_N_CNT") + "/" + this.dsMain.getColumn(nRow, "INYONG_CNT") + ")";
+	if (this.gfnIsNull(vRate)) return "<fc v='#9aa3b2'>-" + sCnt + "</fc>";
+	if (Number(vRate) > 0) return "<fc v='#b3261e'><b v='true'>" + vRate + "%</b></fc><fc v='#7d8aa0'>" + sCnt + "</fc>";
+	return "<fc v='#1b6b3a'>" + vRate + "%</fc><fc v='#7d8aa0'>" + sCnt + "</fc>";
+};
+
+/* 함수설명 : 도움 비율 (평가가 없으면 -), 70% 이상 초록 / 50% 미만 빨강
+ * Parameter : nRow - 행
+ */
+this.fnDoumText = function(nRow) {
+	var vRate = this.dsMain.getColumn(nRow, "DOUM_RATE");
+	if (this.gfnIsNull(vRate)) return "<fc v='#9aa3b2'>평가 없음</fc>";
+	var sClr = Number(vRate) >= 70 ? "#1b6b3a" : (Number(vRate) < 50 ? "#b3261e" : "#8a5a00");
+	return "<fc v='" + sClr + "'><b v='true'>" + vRate + "%</b></fc>";
+};
+
+/* 함수설명 : 근거 인용 (원문에 없으면 경고)
+ * Parameter : nRow - 행
+ */
+this.fnInyongText = function(nRow) {
+	var sQ = this.dsPyeongga.getColumn(nRow, "INYONG");
+	if (this.gfnIsNull(sQ)) return "";
+	sQ = String(sQ).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");   // decoratetext 태그 깨짐 방지
+	if (this.dsPyeongga.getColumn(nRow, "INYONG_HWAGIN_YN") == "N") {
+		return "<fc v='#b3261e'><b v='true'>⚠ 원문에 없음</b></fc> <fc v='#7d8aa0'>\"" + sQ + "\"</fc>";
+	}
+	return "<fc v='#33415c'>\"" + sQ + "\"</fc>";
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+this.divSearch_btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	this.gfnUpdateToDatasetAll(this);
+	this.fnSelectMain();
+};
+
+this.divSearch_onkeyup = function(obj:nexacro.Div,e:nexacro.KeyEventInfo)
+{
+	if (e.keycode == 13) this.divSearch.form.btnSearch.click();
+};
+
+/* 함수설명 : 버전 줄 클릭 → 그 버전의 평가 항목
+ * Parameter :
+ */
+this.grdMain_oncellclick = function(obj:nexacro.Grid,e:nexacro.GridClickEventInfo)
+{
+	if (e.row < 0) return;
+	this.fnSelectPyeongga();
+};
+
+/* 함수설명 : 틀림 / 도움됨 전환
+ * Parameter :
+ */
+this.rdoPYEONGGA_CD_onitemchanged = function(obj:nexacro.Radio,e:nexacro.ItemChangeEventInfo)
+{
+	this.fnSelectPyeongga();
+};
+]]></Script>
+  </Form>
+</FDL>

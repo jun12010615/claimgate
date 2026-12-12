@@ -71,6 +71,23 @@ public class ss01_002_tController {
 	}
 
 	/*
+	 * AI 항목 평가 (도움됨/틀림/취소)
+	 */
+	@RequestMapping(value = "/ss01_002_t/saveAiPyeongga.do", method = RequestMethod.POST)
+	public void saveAiPyeongga(HttpServletRequest request, HttpServletResponse response) throws Exception {
+		NxRequest nxReq = new NxRequest();
+		NxResponse nxRes = new NxResponse();
+
+		try {
+			nxReq.receivePlatformData(request);
+			ss01_002_tService.saveAiPyeongga(nxReq.getVariable(), nxReq.getUser());
+			nxRes.sendPlatformData(response);
+		} catch (Exception e) {
+			nxRes.sendException(response, e);
+		}
+	}
+
+	/*
 	 * 승인 (멱등: 같은 IDEM_KEY 재요청은 처음 결과 반환)
 	 */
 	@RequestMapping(value = "/ss01_002_t/saveApprove.do", method = RequestMethod.POST)

@@ -8,16 +8,18 @@
         <Button id="btnRequest" taborder="2" text="AI 검토 실행" right="12" top="54" width="120" height="30" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 13px/normal &quot;Malgun Gothic&quot;" onclick="btnRequest_onclick" tooltiptext="사고 내용이 바뀌지 않았으면 이전 결과를 그대로 보여줍니다 (AI를 다시 부르지 않음)"/>
         <Static id="staYoyakTitle" taborder="3" text="요약" left="14" top="92" width="60" height="24" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
         <TextArea id="txaYOYAK" taborder="4" left="12" top="116" right="12" height="56" readonly="true" wordWrap="char" background="#fafbfc"/>
-        <Static id="staItemTitle" taborder="5" text="확인할 점" left="14" top="180" width="200" height="24" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+        <Static id="staItemTitle" taborder="5" text="확인할 점" left="14" top="180" width="380" height="24" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
         <Static id="staItemGuide" taborder="6" text="⚠ 표시: AI가 든 근거 문장이 사고 내용 원문에 없음 (AI가 지어냈을 수 있음)" right="14" top="180" width="480" height="24" textAlign="right" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#b3261e"/>
-        <Grid id="grdItem" taborder="7" left="12" top="204" right="12" height="244" binddataset="dsAiD" autofittype="col" selecttype="row" autosizingtype="row" extendsizetype="row">
+        <Grid id="grdItem" taborder="7" left="12" top="204" right="12" height="244" binddataset="dsAiD" autofittype="col" selecttype="row" autosizingtype="row" extendsizetype="row" oncellclick="grdItem_oncellclick">
           <Formats>
             <Format id="default">
               <Columns>
                 <Column size="110"/>
                 <Column size="56"/>
-                <Column size="380"/>
-                <Column size="330"/>
+                <Column size="310"/>
+                <Column size="262"/>
+                <Column size="70"/>
+                <Column size="60"/>
               </Columns>
               <Rows>
                 <Row size="30" band="head"/>
@@ -28,12 +30,16 @@
                 <Cell col="1" text="중요도"/>
                 <Cell col="2" text="내용"/>
                 <Cell col="3" text="근거 (사고 내용 원문 인용)"/>
+                <Cell col="4" text="도움됨"/>
+                <Cell col="5" text="틀림"/>
               </Band>
               <Band id="body">
                 <Cell text="bind:GUBUN_CD" displaytype="combotext" combodataset="dsGubunCbo" combocodecol="COM_CD" combodatacol="CD_NM" textAlign="center"/>
                 <Cell col="1" text="expr:comp.parent.fnJungyodoText(currow)" displaytype="decoratetext" textAlign="center"/>
                 <Cell col="2" text="bind:NAEYONG" wordWrap="char"/>
                 <Cell col="3" text="expr:comp.parent.fnInyongText(currow)" displaytype="decoratetext" wordWrap="char" textAlign="left"/>
+                <Cell col="4" text="expr:comp.parent.fnPyeonggaText(currow, '01')" displaytype="decoratetext" textAlign="center" tooltiptext="이 항목이 심사에 도움이 됐으면 클릭 (다시 누르면 취소)"/>
+                <Cell col="5" text="expr:comp.parent.fnPyeonggaText(currow, '02')" displaytype="decoratetext" textAlign="center" tooltiptext="이 항목이 틀렸거나 쓸모없으면 클릭 (다시 누르면 취소)"/>
               </Band>
             </Format>
           </Formats>
@@ -74,6 +80,7 @@
           <Column id="NAEYONG" type="STRING" size="1000"/>
           <Column id="INYONG" type="STRING" size="1000"/>
           <Column id="INYONG_HWAGIN_YN" type="STRING" size="1"/>
+          <Column id="MY_PYEONGGA_CD" type="STRING" size="2"/>
         </ColumnInfo>
       </Dataset>
       <Dataset id="dsGubunCbo">
@@ -93,6 +100,8 @@
  *   paramSAGO_NO     : 사고번호 [필수]
  *   paramCAN_REQUEST : "Y" 이면 AI 검토 실행 가능 (배정된 사정사, 배정·심사중)
  *   paramCAN_PASTE   : "Y" 이면 의견란에 가져가기 가능 (심사중 → 입력 가능할 때만)
+ *   paramCAN_PYEONGGA: "Y" 이면 항목별 도움됨/틀림 평가 가능 (업무 당사자: 담당 사정사·결재 팀장)
+ *                      평가는 AI 결과·심사를 바꾸지 않고, 관리자 "AI 품질 현황"의 프롬프트 버전별 품질 비교에만 쓰인다
  *   paramSCREEN      : 조회 URL의 화면 ID (기본 ss01_001_t). "ss01_002_t" = 결재 화면에서 연 조회 전용
  *                      (권한은 각 화면 서버가 자기 기준으로 확인: 사정사 = 담당 건, 팀장 = 자기 팀 건)
  * 반환: 의견 초안 문자열 (가져가기를 누른 경우만). 부모 화면이 의견란에 넣고, 사람이 고쳐서 저장해야 반영
@@ -106,6 +115,9 @@ this.fv_sagoNo     = "";
 this.fv_canRequest = false;
 this.fv_canPaste   = false;
 this.fv_screen     = "ss01_001_t";   // 조회할 화면 (서버 권한 기준)
+this.fv_canPyeongga = false;
+this.fv_pvRow      = -1;   // 저장 중인 평가 행 (응답 전 중복 클릭 방지)
+this.fv_pvCd       = "";
 
 /***********************************************************************************************
  * FORM EVENT 영역(onload)
@@ -158,6 +170,26 @@ this.fnRequestAi = function() {
 					   );
 };
 
+/* 함수설명 : 항목 평가 저장 (도움됨 01 / 틀림 02 / 빈 값 = 취소)
+ * Parameter : nRow - 행, sCd - 평가코드
+ */
+this.fnSavePyeongga = function(nRow, sCd) {
+	var strArg  = " SAGO_NO="     + nexacro.wrapQuote(this.fv_sagoNo);
+	    strArg += " GEOMTO_NO="   + nexacro.wrapQuote(String(this.dsAiD.getColumn(nRow, "GEOMTO_NO")));
+	    strArg += " ITEM_SEQ="    + nexacro.wrapQuote(String(this.dsAiD.getColumn(nRow, "ITEM_SEQ")));
+	    strArg += " PYEONGGA_CD=" + nexacro.wrapQuote(sCd);
+
+	this.fv_pvRow = nRow;
+	this.fv_pvCd  = sCd;
+	this.gfnTransaction("SAVE_PYEONGGA"
+					   ,"/" + this.fv_screen + "/saveAiPyeongga.do"
+					   ,""
+					   ,""
+					   ,strArg
+					   ,"fnCallback"
+					   );
+};
+
 /************************************************************************************************
  * CALLBACK 콜백 처리부분
  ************************************************************************************************/
@@ -168,6 +200,13 @@ this.fnRequestAi = function() {
  */
 this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 	if (strSvcID == "REQUEST_AI") this.fnSetRequestButton();   // 실패해도 버튼은 되살림
+	if (strSvcID == "SAVE_PYEONGGA") {
+		var nPvRow = this.fv_pvRow;
+		this.fv_pvRow = -1;
+		if (nErrorCode < 0) { return; }
+		this.dsAiD.setColumn(nPvRow, "MY_PYEONGGA_CD", this.fv_pvCd);   // 저장 성공 → 화면 표시만 갱신 (재조회 불필요)
+		return;
+	}
 	if (nErrorCode < 0) { return; }
 
 	switch (strSvcID) {
@@ -204,7 +243,16 @@ this.fnSetFormParam = function() {
 	this.fv_canRequest = (objOwner.paramCAN_REQUEST == "Y");
 	this.fv_canPaste   = (objOwner.paramCAN_PASTE == "Y");
 	this.fv_screen     = this.gfnNvl(objOwner.paramSCREEN, "ss01_001_t");
+	this.fv_canPyeongga = (objOwner.paramCAN_PYEONGGA == "Y");
 	this.fnSetRequestButton();
+
+	// 평가 열: 평가할 수 있는 사람(업무 당사자)에게만 보인다
+	if (this.fv_canPyeongga) {
+		this.staItemTitle.set_text("확인할 점  (항목마다 도움됨·틀림을 눌러 평가)");
+	} else {
+		this.grdItem.setFormatColProperty(4, "size", 0);
+		this.grdItem.setFormatColProperty(5, "size", 0);
+	}
 	this.btnPaste.set_enable(false);
 
 	// 결재 화면: 사정사가 받아 둔 결과를 보기만 한다 (실행·가져가기 버튼 숨김)
@@ -292,9 +340,35 @@ this.fnInyongText = function(nRow) {
 	return "<fc v='#33415c'>\"" + sQ + "\"</fc>";
 };
 
+/* 함수설명 : 그리드 평가 표시 (선택된 것은 진하게)
+ * Parameter : nRow - 행, sCd - 이 열의 평가코드 (01 도움됨 / 02 틀림)
+ */
+this.fnPyeonggaText = function(nRow, sCd) {
+	var sNm  = (sCd == "01") ? "도움됨" : "틀림";
+	var sClr = (sCd == "01") ? "#1b6b3a" : "#b3261e";
+	if (this.dsAiD.getColumn(nRow, "MY_PYEONGGA_CD") == sCd) {
+		return "<fc v='" + sClr + "'><b v='true'>● " + sNm + "</b></fc>";
+	}
+	return "<fc v='#b8c0cc'>○ " + sNm + "</fc>";
+};
+
 /************************************************************************************************
  * 각 COMPONENT 별 EVENT 영역
 ************************************************************************************************/
+/* 함수설명 : 평가 열 클릭 → 저장 (같은 것을 다시 누르면 취소)
+ * Parameter :
+ */
+this.grdItem_oncellclick = function(obj:nexacro.Grid,e:nexacro.GridClickEventInfo)
+{
+	if (e.row < 0) return;
+	if (!this.fv_canPyeongga || this.fv_pvRow >= 0) return;
+	if (e.cell != 4 && e.cell != 5) return;
+
+	var sCd  = (e.cell == 4) ? "01" : "02";
+	var sNow = this.gfnNvl(this.dsAiD.getColumn(e.row, "MY_PYEONGGA_CD"), "");
+	this.fnSavePyeongga(e.row, (sNow == sCd) ? "" : sCd);
+};
+
 this.btnRequest_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
 {
 	this.fnRequestAi();

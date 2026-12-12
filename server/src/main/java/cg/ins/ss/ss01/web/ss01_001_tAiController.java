@@ -65,6 +65,23 @@ public class ss01_001_tAiController {
 		}
 	}
 
+	/*
+	 * AI 항목 평가 (도움됨/틀림/취소)
+	 */
+	@RequestMapping(value = "/ss01_001_t/saveAiPyeongga.do", method = RequestMethod.POST)
+	public void saveAiPyeongga(HttpServletRequest request, HttpServletResponse response) throws Exception {
+		NxRequest nxReq = new NxRequest();
+		NxResponse nxRes = new NxResponse();
+
+		try {
+			nxReq.receivePlatformData(request);
+			aiService.saveAiPyeongga(nxReq.getVariable(), nxReq.getUser());
+			nxRes.sendPlatformData(response);
+		} catch (Exception e) {
+			nxRes.sendException(response, e);
+		}
+	}
+
 	/** 서비스 결과 { M, D } → dsAiM(0~1행) / dsAiD. 결재 화면 컨트롤러도 같은 형식으로 응답 */
 	@SuppressWarnings("unchecked")
 	static void send(NxResponse nxRes, Map<String, Object> res) {

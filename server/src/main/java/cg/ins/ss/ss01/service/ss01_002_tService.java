@@ -22,6 +22,11 @@ public interface ss01_002_tService {
 	Map<String, Object> selectAi(Map<String, Object> map, SessionUser user);
 
 	/*
+	 * 저장 : AI 항목 평가 (자기 팀 건의 팀장만, 관리자는 조회만)
+	 */
+	void saveAiPyeongga(Map<String, Object> map, SessionUser user);
+
+	/*
 	 * 저장 : 승인 (지급 → 50 + 지급 지시 / 부지급 → 80). 같은 멱등키 재요청은 처음 결과를 반환
 	 * 반환: JIGEUP_NO, JIGEUP_AMT, AFTER_SANGTAE_CD, REPLAY_YN
 	 */

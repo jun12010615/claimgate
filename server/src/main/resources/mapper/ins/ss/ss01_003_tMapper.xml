@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	AI 품질 현황 (ss01_003_t, 관리자 전용)
+	- 기간은 검토일(SS_AI_GEOMTO_M.INS_DT) 기준
+	- 집계와 스칼라 서브쿼리를 한 SELECT에 섞지 않는다 (Oracle ORA-00937) → 검토·항목을 인라인 뷰로 따로 집계해 붙임
+-->
+<mapper namespace="ss01_003_tMapper">
+
+	<!-- 프롬프트 버전 × 모델별 지표 -->
+	<select id="selectMain" parameterType="HashMap" resultType="HashMap">
+		SELECT M.PROMPT_VER
+		     , M.MODEL_ID
+		     , M.GEOMTO_CNT
+		     , M.OK_CNT
+		     , M.FAIL_CNT
+		     , M.REFUSE_CNT
+		     , ROUND(100.0 * (M.FAIL_CNT + M.REFUSE_CNT) / M.GEOMTO_CNT, 1)       AS FAIL_RATE
+		     , M.AVG_SOYO_SEC
+		     , M.AVG_IN_TOKEN
+		     , M.AVG_OUT_TOKEN
+		     , NVL(D.ITEM_CNT, 0)                                                  AS ITEM_CNT
+		     , NVL(D.INYONG_CNT, 0)                                                AS INYONG_CNT
+		     , NVL(D.INYONG_N_CNT, 0)                                              AS INYONG_N_CNT
+		     , ROUND(100.0 * D.INYONG_N_CNT / NULLIF(D.INYONG_CNT, 0), 1)          AS HWANGAK_RATE
+		     , NVL(D.PYEONGGA_ITEM_CNT, 0)                                         AS PYEONGGA_ITEM_CNT
+		     , NVL(D.DOUM_CNT, 0)                                                  AS DOUM_CNT
+		     , NVL(D.TEULLIM_CNT, 0)                                               AS TEULLIM_CNT
+		     , ROUND(100.0 * D.DOUM_CNT / NULLIF(D.DOUM_CNT + D.TEULLIM_CNT, 0), 1) AS DOUM_RATE
+		     , TO_CHAR(M.FIRST_DT, 'YYYY-MM-DD')                                   AS FIRST_DT
+		     , TO_CHAR(M.LAST_DT, 'YYYY-MM-DD')                                    AS LAST_DT
+		  FROM (SELECT G.PROMPT_VER
+		             , NVL(G.MODEL_ID, '-')                                        AS MODEL_ID
+		             , COUNT(*)                                                    AS GEOMTO_CNT
+		             , SUM(CASE WHEN G.RSLT_CD = '01' THEN 1 ELSE 0 END)           AS OK_CNT
+		             , SUM(CASE WHEN G.RSLT_CD = '02' THEN 1 ELSE 0 END)           AS FAIL_CNT
+		             , SUM(CASE WHEN G.RSLT_CD = '03' THEN 1 ELSE 0 END)           AS REFUSE_CNT
+		             , ROUND(AVG(G.SOYO_MS) / 1000, 1)                             AS AVG_SOYO_SEC
+		             , ROUND(AVG(G.IN_TOKEN_CNT))                                  AS AVG_IN_TOKEN
+		             , ROUND(AVG(G.OUT_TOKEN_CNT))                                 AS AVG_OUT_TOKEN
+		             , MIN(G.INS_DT)                                               AS FIRST_DT
+		             , MAX(G.INS_DT)                                               AS LAST_DT
+		          FROM SS_AI_GEOMTO_M G
+		         WHERE G.INS_DT <![CDATA[>=]]> TO_DATE(#{FROM_DT}, 'YYYYMMDD')
+		           AND G.INS_DT <![CDATA[<]]>  TO_DATE(#{TO_DT_NEXT}, 'YYYYMMDD')
+		         GROUP BY G.PROMPT_VER
+		             , NVL(G.MODEL_ID, '-')) M
+		  LEFT OUTER JOIN (SELECT G.PROMPT_VER
+		                        , NVL(G.MODEL_ID, '-')                                               AS MODEL_ID
+		                        , COUNT(*)                                                           AS ITEM_CNT
+		                        , SUM(CASE WHEN D.INYONG IS NOT NULL THEN 1 ELSE 0 END)              AS INYONG_CNT
+		                        , SUM(CASE WHEN D.INYONG_HWAGIN_YN = 'N' THEN 1 ELSE 0 END)          AS INYONG_N_CNT
+		                        , SUM(CASE WHEN P.GEOMTO_NO IS NOT NULL THEN 1 ELSE 0 END)           AS PYEONGGA_ITEM_CNT
+		                        , SUM(NVL(P.DOUM_CNT, 0))                                            AS DOUM_CNT
+		                        , SUM(NVL(P.TEULLIM_CNT, 0))                                         AS TEULLIM_CNT
+		                     FROM SS_AI_GEOMTO_D D
+		                     JOIN SS_AI_GEOMTO_M G
+		                       ON G.GEOMTO_NO = D.GEOMTO_NO
+		                     LEFT OUTER JOIN (SELECT X.GEOMTO_NO
+		                                           , X.ITEM_SEQ
+		                                           , SUM(CASE WHEN X.PYEONGGA_CD = '01' THEN 1 ELSE 0 END) AS DOUM_CNT
+		                                           , SUM(CASE WHEN X.PYEONGGA_CD = '02' THEN 1 ELSE 0 END) AS TEULLIM_CNT
+		                                        FROM SS_AI_PYEONGGA_M X
+		                                       GROUP BY X.GEOMTO_NO
+		                                           , X.ITEM_SEQ) P
+		                       ON P.GEOMTO_NO = D.GEOMTO_NO
+		                      AND P.ITEM_SEQ  = D.ITEM_SEQ
+		                    WHERE G.INS_DT <![CDATA[>=]]> TO_DATE(#{FROM_DT}, 'YYYYMMDD')
+		                      AND G.INS_DT <![CDATA[<]]>  TO_DATE(#{TO_DT_NEXT}, 'YYYYMMDD')
+		                    GROUP BY G.PROMPT_VER
+		                        , NVL(G.MODEL_ID, '-')) D
+		    ON D.PROMPT_VER = M.PROMPT_VER
+		   AND D.MODEL_ID   = M.MODEL_ID
+		 ORDER BY M.LAST_DT DESC
+		        , M.PROMPT_VER DESC
+		        , M.MODEL_ID
+	</select>
+
+	<!-- 평가된 항목 (최근 평가 순, 최대 500건) -->
+	<select id="selectPyeongga" parameterType="HashMap" resultType="HashMap">
+		SELECT TO_CHAR(NVL(P.UPD_DT, P.INS_DT), 'YYYY-MM-DD HH24:MI')  AS PYEONGGA_DT
+		     , P.PYEONGGA_CD
+		     , G.PROMPT_VER
+		     , G.MODEL_ID
+		     , G.SAGO_NO
+		     , G.GEOMTO_NO
+		     , D.ITEM_SEQ
+		     , D.GUBUN_CD
+		     , D.JUNGYODO_CD
+		     , D.NAEYONG
+		     , D.INYONG
+		     , D.INYONG_HWAGIN_YN
+		     , P.USER_NO
+		     , U.USER_NM
+		     , P.PGM_ID
+		  FROM SS_AI_PYEONGGA_M P
+		  JOIN SS_AI_GEOMTO_D D
+		    ON D.GEOMTO_NO = P.GEOMTO_NO
+		   AND D.ITEM_SEQ  = P.ITEM_SEQ
+		  JOIN SS_AI_GEOMTO_M G
+		    ON G.GEOMTO_NO = D.GEOMTO_NO
+		  LEFT OUTER JOIN CM_USER_M U
+		    ON U.USER_NO = P.USER_NO
+		 WHERE P.PYEONGGA_CD = #{PYEONGGA_CD}
+		   AND G.INS_DT <![CDATA[>=]]> TO_DATE(#{FROM_DT}, 'YYYYMMDD')
+		   AND G.INS_DT <![CDATA[<]]>  TO_DATE(#{TO_DT_NEXT}, 'YYYYMMDD')
+		<if test='PROMPT_VER != null and PROMPT_VER != ""'>
+		   AND G.PROMPT_VER = #{PROMPT_VER}
+		</if>
+		 ORDER BY NVL(P.UPD_DT, P.INS_DT) DESC
+		        , G.GEOMTO_NO DESC
+		        , D.ITEM_SEQ
+		 FETCH FIRST 500 ROWS ONLY
+	</select>
+</mapper>

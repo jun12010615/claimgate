@@ -13,6 +13,7 @@ import org.egovframe.rte.fdl.cmmn.EgovAbstractServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -68,6 +69,9 @@ public class ss01_001_tAiServiceImpl extends EgovAbstractServiceImpl implements 
 	static final String GUBUN_DOCUMENT = "02";
 	static final String GUBUN_QUESTION = "03";
 
+	static final String PYEONGGA_DOUM    = "01";
+	static final String PYEONGGA_TEULLIM = "02";
+
 	private static final int MAX_ITEMS = 5;
 
 	@Value("${ai.daily.limit:50}")
@@ -98,12 +102,64 @@ public class ss01_001_tAiServiceImpl extends EgovAbstractServiceImpl implements 
 		if (owner == null || !canView(user, owner)) {
 			throw new BizException("[" + sagoNo + "] 대상이 없거나 권한이 없습니다.");
 		}
-		return load(sagoNo, null, false);
+		return load(sagoNo, null, false, user);
 	}
 
 	@Override
-	public Map<String, Object> selectAiResult(String sagoNo) {
-		return load(sagoNo, null, false);
+	public Map<String, Object> selectAiResult(String sagoNo, SessionUser user) {
+		return load(sagoNo, null, false, user);
+	}
+
+	/* ------------------------------------------------------------------ 항목 평가 */
+
+	@Override
+	public void saveAiPyeongga(Map<String, Object> p, SessionUser user) {
+		String sagoNo = sagoNo(p);
+		Map<String, Object> owner = dao.selectSagoOwner(p);
+		if (user == null || !user.hasGwonhan(SessionUser.GWONHAN_SAJEONGSA)
+				|| owner == null || !user.userNo().equals(owner.get("DAMDANG_NO"))) {
+			throw new BizException("[" + sagoNo + "] 대상이 없거나 권한이 없습니다.");
+		}
+		saveAiPyeonggaFor(sagoNo, p, "ss01_001_t");
+	}
+
+	/**
+	 * 평가 = (검토번호, 항목, 평가자)마다 1행. 바꾸면 덮어쓰고, 빈 값이면 지운다
+	 * <pre>
+	 *  - 항목이 정말 이 사고의 검토인지 DB로 확인 (화면이 보낸 검토번호를 믿지 않음: 다른 사고 항목 평가 방지)
+	 *  - UPDATE 먼저 → 0건이면 INSERT. 같은 사람이 동시에 두 번 눌러 INSERT가 겹치면 PK 충돌 → 다시 UPDATE
+	 *  - 평가는 AI 결과·심사 상태를 바꾸지 않는다 (품질 통계에만 쓰임)
+	 * </pre>
+	 */
+	@Override
+	public void saveAiPyeonggaFor(String sagoNo, Map<String, Object> p, String pgmId) {
+		Long geomtoNo  = toNumber(p.get("GEOMTO_NO"), "검토번호");
+		Long itemSeq   = toNumber(p.get("ITEM_SEQ"), "항목번호");
+		String cd      = ValueUtil.isBlank(p.get("PYEONGGA_CD")) ? "" : p.get("PYEONGGA_CD").toString().trim();
+		if (!cd.isEmpty() && !PYEONGGA_DOUM.equals(cd) && !PYEONGGA_TEULLIM.equals(cd)) {
+			throw new BizException("평가 값이 올바르지 않습니다.");
+		}
+		p.put("GEOMTO_NO", geomtoNo);
+		p.put("ITEM_SEQ", itemSeq);
+		p.put("PYEONGGA_CD", cd);
+		p.put("PYEONGGA_PGM_ID", pgmId);
+
+		Map<String, Object> item = dao.selectPyeonggaItem(p);
+		if (item == null || !sagoNo.equals(item.get("SAGO_NO"))) {
+			throw new BizException("[" + sagoNo + "] 평가할 AI 검토 항목이 없습니다. 다시 조회하세요.");
+		}
+
+		if (cd.isEmpty()) {
+			dao.deletePyeongga(p);
+			return;
+		}
+		if (dao.updatePyeongga(p) == 0) {
+			try {
+				dao.insertPyeongga(p);
+			} catch (DuplicateKeyException e) {
+				dao.updatePyeongga(p);
+			}
+		}
 	}
 
 	/* ------------------------------------------------------------------ 요청 */
@@ -139,7 +195,7 @@ public class ss01_001_tAiServiceImpl extends EgovAbstractServiceImpl implements 
 		key.put("PROMPT_VER", AiPrompt.VERSION);
 		Long cached = dao.selectCacheNo(key);
 		if (cached != null) {
-			return load(sagoNo, cached, true);
+			return load(sagoNo, cached, true, user);
 		}
 
 		// 4. 일일 한도 (실패도 호출이므로 포함)
@@ -186,7 +242,7 @@ public class ss01_001_tAiServiceImpl extends EgovAbstractServiceImpl implements 
 			}
 			return n;
 		});
-		return load(sagoNo, no, false);
+		return load(sagoNo, no, false, user);
 	}
 
 	/* ------------------------------------------------------------------ 내부 */
@@ -230,10 +286,12 @@ public class ss01_001_tAiServiceImpl extends EgovAbstractServiceImpl implements 
 		return d;
 	}
 
-	private Map<String, Object> load(String sagoNo, Long geomtoNo, boolean cacheYn) {
+	/** 검토 1건 + 항목 (항목마다 조회한 사람의 평가 MY_PYEONGGA_CD) */
+	private Map<String, Object> load(String sagoNo, Long geomtoNo, boolean cacheYn, SessionUser user) {
 		Map<String, Object> q = new HashMap<>();
 		q.put("SAGO_NO", sagoNo);
 		q.put("GEOMTO_NO", geomtoNo);
+		q.put("USER_NO", user == null ? null : user.userNo());
 		Map<String, Object> m = dao.selectGeomtoM(q);
 		List<Map<String, Object>> d = new ArrayList<>();
 		if (m != null) {
@@ -254,6 +312,17 @@ public class ss01_001_tAiServiceImpl extends EgovAbstractServiceImpl implements 
 		}
 		return user.hasGwonhan(SessionUser.GWONHAN_ADMIN)
 				|| (user.hasGwonhan(SessionUser.GWONHAN_SAJEONGSA) && user.userNo().equals(owner.get("DAMDANG_NO")));
+	}
+
+	private static Long toNumber(Object v, String nm) {
+		if (ValueUtil.isBlank(v)) {
+			throw new BizException(nm + " 은(는) 필수입력항목입니다.");
+		}
+		try {
+			return new java.math.BigDecimal(v.toString().trim()).longValueExact();
+		} catch (ArithmeticException | NumberFormatException e) {
+			throw new BizException(nm + " 형식이 올바르지 않습니다.");
+		}
 	}
 
 	private static String sagoNo(Map<String, Object> p) {

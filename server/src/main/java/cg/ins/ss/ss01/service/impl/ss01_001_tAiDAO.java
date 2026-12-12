@@ -55,4 +55,20 @@ public class ss01_001_tAiDAO extends EgovAbstractMapper {
 	public List<Map<String, Object>> selectGeomtoD(Map<String, Object> map) {
 		return selectList("ss01_001_tAiMapper.selectGeomtoD", map);
 	}
+
+	public Map<String, Object> selectPyeonggaItem(Map<String, Object> map) {
+		return selectOne("ss01_001_tAiMapper.selectPyeonggaItem", map);
+	}
+
+	public int updatePyeongga(Map<String, Object> map) {
+		return update("ss01_001_tAiMapper.updatePyeongga", map);
+	}
+
+	public int insertPyeongga(Map<String, Object> map) {
+		return insert("ss01_001_tAiMapper.insertPyeongga", map);
+	}
+
+	public int deletePyeongga(Map<String, Object> map) {
+		return delete("ss01_001_tAiMapper.deletePyeongga", map);
+	}
 }

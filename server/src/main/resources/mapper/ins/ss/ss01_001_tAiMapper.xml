@@ -155,10 +155,64 @@
 		     , D.NAEYONG
 		     , D.INYONG
 		     , D.INYONG_HWAGIN_YN
+		     , P.PYEONGGA_CD                                    AS MY_PYEONGGA_CD   /* 조회한 사람의 평가 */
 		  FROM SS_AI_GEOMTO_D D
+		  LEFT OUTER JOIN SS_AI_PYEONGGA_M P
+		    ON P.GEOMTO_NO = D.GEOMTO_NO
+		   AND P.ITEM_SEQ  = D.ITEM_SEQ
+		   AND P.USER_NO   = #{USER_NO}
 		 WHERE D.GEOMTO_NO = #{GEOMTO_NO}
 		 ORDER BY D.GUBUN_CD
 		     , DECODE(D.JUNGYODO_CD, 'H', 1, 'M', 2, 'L', 3, 9)
 		     , D.ITEM_SEQ
 	</select>
+
+	<!-- ============================== 항목 평가 ============================== -->
+
+	<!-- 평가할 항목이 어느 사고의 검토인지 (사고번호가 맞는지 확인용) -->
+	<select id="selectPyeonggaItem" parameterType="HashMap" resultType="HashMap">
+		SELECT M.SAGO_NO
+		     , M.RSLT_CD
+		     , D.ITEM_SEQ
+		  FROM SS_AI_GEOMTO_D D
+		  JOIN SS_AI_GEOMTO_M M
+		    ON M.GEOMTO_NO = D.GEOMTO_NO
+		 WHERE D.GEOMTO_NO = #{GEOMTO_NO}
+		   AND D.ITEM_SEQ  = #{ITEM_SEQ}
+	</select>
+
+	<update id="updatePyeongga" parameterType="HashMap">
+		UPDATE SS_AI_PYEONGGA_M
+		   SET PYEONGGA_CD = #{PYEONGGA_CD}
+		     , PGM_ID      = #{PYEONGGA_PGM_ID}
+		     , UPD_DT      = SYSDATE
+		 WHERE GEOMTO_NO   = #{GEOMTO_NO}
+		   AND ITEM_SEQ    = #{ITEM_SEQ}
+		   AND USER_NO     = #{session.USER_NO}
+	</update>
+
+	<insert id="insertPyeongga" parameterType="HashMap">
+		INSERT INTO SS_AI_PYEONGGA_M (
+		       GEOMTO_NO
+		     , ITEM_SEQ
+		     , USER_NO
+		     , PYEONGGA_CD
+		     , PGM_ID
+		     , INS_DT
+		) VALUES (
+		       #{GEOMTO_NO}
+		     , #{ITEM_SEQ}
+		     , #{session.USER_NO}
+		     , #{PYEONGGA_CD}
+		     , #{PYEONGGA_PGM_ID}
+		     , SYSDATE
+		)
+	</insert>
+
+	<delete id="deletePyeongga" parameterType="HashMap">
+		DELETE FROM SS_AI_PYEONGGA_M
+		 WHERE GEOMTO_NO = #{GEOMTO_NO}
+		   AND ITEM_SEQ  = #{ITEM_SEQ}
+		   AND USER_NO   = #{session.USER_NO}
+	</delete>
 </mapper>

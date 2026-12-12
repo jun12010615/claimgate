@@ -431,6 +431,7 @@ this.fnPopAi = function() {
 		  paramSAGO_NO     : this.dsMain.getColumn(nRow, "SAGO_NO")
 		, paramCAN_REQUEST : "N"
 		, paramCAN_PASTE   : "N"
+		, paramCAN_PYEONGGA : (this.gfnGetGwonhan() == "03") ? "Y" : "N"   // 결재 팀장 (관리자는 조회만)
 		, paramSCREEN      : "ss01_002_t"
 	};
 	var oOption = { titletext : "AI 검토 결과", width : 900, height : 680 };

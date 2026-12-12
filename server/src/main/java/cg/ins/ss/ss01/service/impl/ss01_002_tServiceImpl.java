@@ -95,7 +95,21 @@ public class ss01_002_tServiceImpl extends EgovAbstractServiceImpl implements ss
 		if (cur == null || outOfTeam(user, cur)) {
 			throw new BizException("[" + sagoNo + "] 대상이 없거나 권한이 없습니다.");
 		}
-		return aiService.selectAiResult(sagoNo);
+		return aiService.selectAiResult(sagoNo, user);
+	}
+
+	/** 결재자의 항목 평가: 평가는 업무 당사자(자기 팀 팀장)만 → 관리자는 조회만 */
+	@Override
+	public void saveAiPyeongga(Map<String, Object> p, SessionUser user) {
+		if (user == null || !user.hasGwonhan(SessionUser.GWONHAN_TEAMJANG)) {
+			throw new BizException("AI 결과 평가는 담당 사정사와 결재 팀장만 할 수 있습니다.");
+		}
+		String sagoNo = required(p, "SAGO_NO", "사고번호");
+		Map<String, Object> cur = dao.selectSagoSimsa(p);
+		if (cur == null || outOfTeam(user, cur)) {
+			throw new BizException("[" + sagoNo + "] 대상이 없거나 권한이 없습니다.");
+		}
+		aiService.saveAiPyeonggaFor(sagoNo, p, "ss01_002_t");
 	}
 
 	/* ------------------------------------------------------------------ 승인 */

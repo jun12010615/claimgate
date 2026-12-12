@@ -457,6 +457,7 @@ this.fnPopAi = function() {
 		  paramSAGO_NO     : this.dsMain.getColumn(nRow, "SAGO_NO")
 		, paramCAN_REQUEST : (this.fv_canSimsa && (sSt == "20" || sSt == "30")) ? "Y" : "N"
 		, paramCAN_PASTE   : (this.fv_canSimsa && sSt == "30") ? "Y" : "N"
+		, paramCAN_PYEONGGA : this.fv_canSimsa ? "Y" : "N"   // 담당 사정사 (관리자는 조회만)
 	};
 	var oOption = { titletext : "AI 심사 보조", width : 900, height : 680 };
 	this.gfnOpenPopup("popAi", "pop::aigeomto_p.xfdl", oArg, "fnPopupCallback", oOption);
