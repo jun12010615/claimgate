@@ -101,6 +101,11 @@ public class ss01_001_tAiServiceImpl extends EgovAbstractServiceImpl implements 
 		return load(sagoNo, null, false);
 	}
 
+	@Override
+	public Map<String, Object> selectAiResult(String sagoNo) {
+		return load(sagoNo, null, false);
+	}
+
 	/* ------------------------------------------------------------------ 요청 */
 
 	@Override

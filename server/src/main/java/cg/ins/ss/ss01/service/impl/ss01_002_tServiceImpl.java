@@ -18,6 +18,7 @@ import cg.cmmn.util.ValueUtil;
 import cg.ins.cmmn.InsComDAO;
 import cg.ins.cmmn.SagoSangtae;
 import cg.ins.cmmn.jigeup.JigeupDAO;
+import cg.ins.ss.ss01.service.ss01_001_tAiService;
 import cg.ins.ss.ss01.service.ss01_002_tService;
 
 /**
@@ -68,9 +69,33 @@ public class ss01_002_tServiceImpl extends EgovAbstractServiceImpl implements ss
 	@Resource(name = "insComDAO")
 	private InsComDAO insComDAO;
 
+	@Resource(name = "ss01_001_tAiService")
+	private ss01_001_tAiService aiService;
+
 	@Override
 	public List<Map<String, Object>> selectMain(Map<String, Object> map) {
 		return dao.selectMain(map);
+	}
+
+	/* ------------------------------------------------------------------ AI 검토 결과 */
+
+	/**
+	 * 결재자가 사정사의 AI 검토 결과를 본다 (4-eyes 판단 보조)
+	 * <pre>
+	 *  - 저장된 결과만 읽는다: AI를 새로 부르는 코드 경로가 없음 → 비용 0, 결재 화면에서 AI 결과가 바뀌지 않음
+	 *  - 권한은 이 화면 기준 (결재 목록과 같은 범위: 팀장 = 자기 팀 사정사가 심사한 건, 관리자 = 전체).
+	 *    사정사 화면의 selectAi는 "담당 사정사" 기준이라 팀장이 쓸 수 없고, URL도 화면 권한으로 막힌다
+	 * </pre>
+	 */
+	@Override
+	public Map<String, Object> selectAi(Map<String, Object> p, SessionUser user) {
+		requireGwonhan(user, "조회");
+		String sagoNo = required(p, "SAGO_NO", "사고번호");
+		Map<String, Object> cur = dao.selectSagoSimsa(p);
+		if (cur == null || outOfTeam(user, cur)) {
+			throw new BizException("[" + sagoNo + "] 대상이 없거나 권한이 없습니다.");
+		}
+		return aiService.selectAiResult(sagoNo);
 	}
 
 	/* ------------------------------------------------------------------ 승인 */
@@ -248,9 +273,7 @@ public class ss01_002_tServiceImpl extends EgovAbstractServiceImpl implements ss
 	/** 현재값 + 팀 범위 + 버전 확인 */
 	private Map<String, Object> loadCurrent(Map<String, Object> p, SessionUser user, String sagoNo) {
 		Map<String, Object> cur = dao.selectSagoSimsa(p);
-		boolean outOfTeam = cur != null && user.hasGwonhan(SessionUser.GWONHAN_TEAMJANG)
-				&& !ValueUtil.sameValue(user.teamCd(), cur.get("SIMSA_TEAM_CD"));
-		if (cur == null || outOfTeam) {
+		if (cur == null || outOfTeam(user, cur)) {
 			throw new BizException("[" + sagoNo + "] 대상이 없거나 권한이 없습니다.");
 		}
 		if (!ValueUtil.sameValue(cur.get("VERSION_NO"), p.get("VERSION_NO"))) {
@@ -272,6 +295,12 @@ public class ss01_002_tServiceImpl extends EgovAbstractServiceImpl implements ss
 		if (ValueUtil.utf8Bytes(p.get("YEGEUMJU_NM")) > 50) {
 			throw new BizException("[" + sagoNo + "] 예금주가 너무 깁니다.");
 		}
+	}
+
+	/** 팀장이 다른 팀 사정사가 심사한 건을 다루려 하는지 */
+	private static boolean outOfTeam(SessionUser user, Map<String, Object> cur) {
+		return user.hasGwonhan(SessionUser.GWONHAN_TEAMJANG)
+				&& !ValueUtil.sameValue(user.teamCd(), cur.get("SIMSA_TEAM_CD"));
 	}
 
 	private static BizException conflict(String sagoNo) {

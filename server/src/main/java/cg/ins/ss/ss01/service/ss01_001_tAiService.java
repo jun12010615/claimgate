@@ -13,6 +13,12 @@ public interface ss01_001_tAiService {
 	Map<String, Object> selectAi(Map<String, Object> map, SessionUser user);
 
 	/**
+	 * 사고의 최근 AI 검토 결과 (selectAi와 같은 형식). <b>권한 확인을 하지 않는다</b> →
+	 * 다른 화면 서비스가 자기 기준으로 권한을 확인한 뒤에만 호출 (예: 결재 화면 = 팀장 자기 팀)
+	 */
+	Map<String, Object> selectAiResult(String sagoNo);
+
+	/**
 	 * AI 검토 요청 (트랜잭션 없음: AI 호출 중에는 DB 커넥션을 잡지 않고, 결과 저장만 짧은 트랜잭션).
 	 * 반환은 selectAi와 같고, M.CACHE_YN = Y 이면 같은 입력의 이전 결과를 돌려준 것
 	 */

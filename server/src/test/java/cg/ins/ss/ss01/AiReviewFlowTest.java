@@ -219,6 +219,79 @@ class AiReviewFlowTest extends NxTestSupport {
 		assertThat(fake.callCount).isZero();
 	}
 
+	/* ------------------------------------------------------------------ 결재 화면 (팀장 조회) */
+
+	private static final String GYEOLJAE_SELECT = "/ss01_002_t/selectAi.do";
+	private static final String GYEOLJAE_SAGO   = "SG2026120500005";   // 결재요청 40, 심사자 A0002(T1)
+
+	/** A0002가 심사중일 때 AI 검토를 받고 결재요청한 상태로 만든다 */
+	private void reviewedThenRequested() throws Exception {
+		jdbc.update("UPDATE SG_SAGO_M SET SANGTAE_CD = '30', SAGO_NAEYONG = ? WHERE SAGO_NO = ?", NAEYONG, GYEOLJAE_SAGO);
+		assertOk(call(REQUEST, p(GYEOLJAE_SAGO), login("A0002")));
+		jdbc.update("UPDATE SG_SAGO_M SET SANGTAE_CD = '40' WHERE SAGO_NO = ?", GYEOLJAE_SAGO);
+	}
+
+	private static String pg(String sagoNo) {
+		return nxParams("PGM_ID", "ss01_002_t", "SAGO_NO", sagoNo);
+	}
+
+	@Test
+	@DisplayName("결재 화면: 팀장은 자기 팀 건의 AI 결과를 본다 (AI를 새로 부르지 않음, 결과는 사정사가 받은 것과 같음)")
+	void teamjangSeesStoredResult() throws Exception {
+		reviewedThenRequested();
+		int before = fake.callCount;
+
+		NxPlatformData pd = call(GYEOLJAE_SELECT, pg(GYEOLJAE_SAGO), login("M0001"));
+
+		assertOk(pd);
+		assertThat(rows(pd, "dsAiM").get(0)).containsEntry("RSLT_CD", "01").containsEntry("INS_ID", "A0002");
+		assertThat(rows(pd, "dsAiD")).hasSize(5);
+		assertThat(fake.callCount).isEqualTo(before);
+		assertThat(geomtoCnt()).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("결재 화면: 다른 팀 건은 안 보이고, 사정사는 이 URL을 못 쓰며, 관리자는 볼 수 있다")
+	void gyeoljaeScope() throws Exception {
+		reviewedThenRequested();
+
+		assertOk(call(GYEOLJAE_SELECT, pg(GYEOLJAE_SAGO), login("Z0001")));
+		assertThat(errorCode(call(GYEOLJAE_SELECT, pg(GYEOLJAE_SAGO), login("A0002")))).isNotEqualTo(NxErrorCode.OK);
+
+		jdbc.update("UPDATE CM_USER_M SET TEAM_CD = 'T2' WHERE USER_NO = 'A0002'");   // 심사자가 다른 팀
+		assertThat(errorMsg(call(GYEOLJAE_SELECT, pg(GYEOLJAE_SAGO), login("M0001")))).contains("대상이 없거나 권한이 없습니다");
+	}
+
+	@Test
+	@DisplayName("결재 화면: 심사 기록이 없는 사고는 대상 아님, 검토가 없으면 0행")
+	void gyeoljaeNoSimsaOrNoReview() throws Exception {
+		assertThat(errorMsg(call(GYEOLJAE_SELECT, pg("SG2026120300003"), login("M0001")))).contains("대상이 없거나 권한이 없습니다");
+
+		NxPlatformData pd = call(GYEOLJAE_SELECT, pg(GYEOLJAE_SAGO), login("M0001"));
+		assertOk(pd);
+		assertThat(rows(pd, "dsAiM")).isEmpty();
+	}
+
+	@Test
+	@DisplayName("결재 목록: 성공한 AI 검토가 있는 건만 AI_YN = Y (실패만 있으면 비어 있음)")
+	void gyeoljaeListAiYn() throws Exception {
+		MockHttpSession m = login("M0001");
+		String list = nxParams("PGM_ID", "ss01_002_t", "SANGTAE_CD", "40");
+		assertThat(rows(call("/ss01_002_t/selectMain.do", list, m), "dsResult").get(0).get("AI_YN")).isNull();
+
+		fake.forceRsltCd = "02";
+		jdbc.update("UPDATE SG_SAGO_M SET SANGTAE_CD = '30', SAGO_NAEYONG = ? WHERE SAGO_NO = ?", NAEYONG, GYEOLJAE_SAGO);
+		call(REQUEST, p(GYEOLJAE_SAGO), login("A0002"));
+		fake.forceRsltCd = null;
+		jdbc.update("UPDATE SG_SAGO_M SET SANGTAE_CD = '40' WHERE SAGO_NO = ?", GYEOLJAE_SAGO);
+		assertThat(rows(call("/ss01_002_t/selectMain.do", list, m), "dsResult").get(0).get("AI_YN")).isNull();
+
+		jdbc.update("UPDATE SG_SAGO_M SET SANGTAE_CD = '30' WHERE SAGO_NO = ?", GYEOLJAE_SAGO);
+		call(REQUEST, p(GYEOLJAE_SAGO), login("A0002"));
+		jdbc.update("UPDATE SG_SAGO_M SET SANGTAE_CD = '40' WHERE SAGO_NO = ?", GYEOLJAE_SAGO);
+		assertThat(rows(call("/ss01_002_t/selectMain.do", list, m), "dsResult").get(0)).containsEntry("AI_YN", "Y");
+	}
+
 	@Test
 	@DisplayName("조회: 결과가 없으면 0행")
 	void selectEmpty() throws Exception {

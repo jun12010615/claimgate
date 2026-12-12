@@ -54,6 +54,23 @@ public class ss01_002_tController {
 	}
 
 	/*
+	 * 사정사의 AI 검토 결과 조회 (새 호출 없음). 응답: dsAiM 0~1행, dsAiD 항목
+	 */
+	@RequestMapping(value = "/ss01_002_t/selectAi.do", method = RequestMethod.POST)
+	public void selectAi(HttpServletRequest request, HttpServletResponse response) throws Exception {
+		NxRequest nxReq = new NxRequest();
+		NxResponse nxRes = new NxResponse();
+
+		try {
+			nxReq.receivePlatformData(request);
+			ss01_001_tAiController.send(nxRes, ss01_002_tService.selectAi(nxReq.getVariable(), nxReq.getUser()));
+			nxRes.sendPlatformData(response);
+		} catch (Exception e) {
+			nxRes.sendException(response, e);
+		}
+	}
+
+	/*
 	 * 승인 (멱등: 같은 IDEM_KEY 재요청은 처음 결과 반환)
 	 */
 	@RequestMapping(value = "/ss01_002_t/saveApprove.do", method = RequestMethod.POST)

@@ -65,8 +65,9 @@ public class ss01_001_tAiController {
 		}
 	}
 
+	/** 서비스 결과 { M, D } → dsAiM(0~1행) / dsAiD. 결재 화면 컨트롤러도 같은 형식으로 응답 */
 	@SuppressWarnings("unchecked")
-	private static void send(NxResponse nxRes, Map<String, Object> res) {
+	static void send(NxResponse nxRes, Map<String, Object> res) {
 		Map<String, Object> m = (Map<String, Object>) res.get("M");
 		List<Map<String, Object>> mList = new ArrayList<>();
 		if (m != null) {
