@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import cg.ins.cmmn.ai.AiReview.Comparison;
 import cg.ins.cmmn.ai.AiReview.Finding;
 import cg.ins.cmmn.ai.AiReview.Severity;
 
@@ -24,6 +25,7 @@ public class FakeAiClient implements AiClient {
 	public static final String MODEL = "fake-model";
 
 	private static final Pattern CLAIM = Pattern.compile("<claim_text>\\s*(.*?)\\s*</claim_text>", Pattern.DOTALL);
+	private static final Pattern PAST  = Pattern.compile("<past_claim id=\"([^\"]+)\">.*?사고 내용: (.*?)\\n</past_claim>", Pattern.DOTALL);
 
 	/** 호출 횟수 (캐시가 동작하면 늘지 않아야 함) */
 	public volatile int callCount;
@@ -35,6 +37,8 @@ public class FakeAiClient implements AiClient {
 	public volatile boolean fabricateQuote;
 	/** 호출 시점에 트랜잭션·커넥션 동기화가 걸려 있었는지 (AI 호출 중 DB 커넥션을 잡으면 안 됨) */
 	public volatile boolean lastCallInTx;
+	/** 과거 비교의 id를 이 값으로 바꿈 (모델이 없는 id를 댄 상황 흉내). null 이면 실제 첫 과거 사고 id */
+	public volatile String forcePastId;
 
 	public void reset() {
 		callCount = 0;
@@ -42,6 +46,7 @@ public class FakeAiClient implements AiClient {
 		forceRsltCd = null;
 		fabricateQuote = false;
 		lastCallInTx = false;
+		forcePastId = null;
 	}
 
 	@Override
@@ -67,12 +72,23 @@ public class FakeAiClient implements AiClient {
 				fabricateQuote ? "청구인은 사고 당시 음주 상태였다" : first));
 		findings.add(new Finding(Severity.L, "계약 정보와 사고일의 관계를 확인하세요.", ""));
 
+		// 과거 사고가 있으면 첫 과거 사고와 비교 1건 (이번 첫 문장 ↔ 과거 첫 문장)
+		List<Comparison> comps = new ArrayList<>();
+		Matcher pm = PAST.matcher(userPrompt);
+		if (pm.find()) {
+			String pastFirst = pm.group(2).split("[.!?。]\\s*")[0].trim();
+			comps.add(new Comparison(forcePastId != null ? forcePastId : pm.group(1), Severity.M,
+					"과거 사고와 비슷한 경위가 반복됩니다. 두 사고의 경위를 비교 확인하세요.",
+					first, fabricateQuote ? "과거에는 자동차 사고였다고 진술함" : pastFirst));
+		}
+
 		AiReview review = new AiReview(
 				"가짜 AI 요약: " + first,
 				findings,
 				List.of("사고 사실 확인서", "진료비 영수증"),
 				List.of("사고 직후 누구에게 처음 알렸습니까?"),
-				"사고 경위와 손해 내역을 증빙으로 확인한 뒤 담당자 확인 후 판단.");
+				"사고 경위와 손해 내역을 증빙으로 확인한 뒤 담당자 확인 후 판단.",
+				comps);
 		return new Outcome(RSLT_OK, review, MODEL, 1200, 300, null);
 	}
 }

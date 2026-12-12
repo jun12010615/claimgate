@@ -335,6 +335,9 @@ CREATE TABLE SS_AI_GEOMTO_D (
      , NAEYONG             VARCHAR2(1000)          NOT NULL
      , INYONG              VARCHAR2(1000)                       /* 근거로 든 사고 내용 원문 */
      , INYONG_HWAGIN_YN    CHAR(1)                              /* 인용이 원문에 실제로 있는지 서버가 확인 */
+     , BIGYO_SAGO_NO       VARCHAR2(15)                         /* 과거 사고 비교(04): 비교한 같은 증권의 과거 사고 */
+     , BIGYO_INYONG        VARCHAR2(1000)                       /* 과거 사고 비교(04): 과거 사고 내용 원문 인용 */
+     , BIGYO_INYONG_HWAGIN_YN CHAR(1)                           /* 과거 인용이 그 과거 사고 원문에 있는지 */
      , CONSTRAINT PK_SS_AI_GEOMTO_D PRIMARY KEY (GEOMTO_NO, ITEM_SEQ)
      , CONSTRAINT FK_SS_AI_GEOMTO_D_01 FOREIGN KEY (GEOMTO_NO) REFERENCES SS_AI_GEOMTO_M (GEOMTO_NO)
 );

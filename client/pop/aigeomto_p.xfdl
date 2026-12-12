@@ -7,7 +7,8 @@
         <Static id="staInfo" taborder="1" text="" left="14" top="54" right="200" height="30" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
         <Button id="btnRequest" taborder="2" text="AI 검토 실행" right="12" top="54" width="120" height="30" background="#1b3a6b" color="#ffffff" border="0px none" borderRadius="4px" font="bold 13px/normal &quot;Malgun Gothic&quot;" onclick="btnRequest_onclick" tooltiptext="사고 내용이 바뀌지 않았으면 이전 결과를 그대로 보여줍니다 (AI를 다시 부르지 않음)"/>
         <Static id="staYoyakTitle" taborder="3" text="요약" left="14" top="92" width="60" height="24" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
-        <TextArea id="txaYOYAK" taborder="4" left="12" top="116" right="12" height="56" readonly="true" wordWrap="char" background="#fafbfc"/>
+        <TextArea id="txaYOYAK" taborder="4" left="12" top="116" right="12" height="38" readonly="true" wordWrap="char" background="#fafbfc"/>
+        <Static id="staPast" taborder="13" text="" left="14" top="156" right="14" height="22" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0" wordWrap="none" tooltiptext="같은 증권으로 이전에 접수된 사고 (최근 5건). AI는 이 사고들의 내용과 이번 사고를 비교합니다."/>
         <Static id="staItemTitle" taborder="5" text="확인할 점" left="14" top="180" width="380" height="24" font="bold 13px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
         <Static id="staItemGuide" taborder="6" text="⚠ 표시: AI가 든 근거 문장이 사고 내용 원문에 없음 (AI가 지어냈을 수 있음)" right="14" top="180" width="480" height="24" textAlign="right" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#b3261e"/>
         <Grid id="grdItem" taborder="7" left="12" top="204" right="12" height="244" binddataset="dsAiD" autofittype="col" selecttype="row" autosizingtype="row" extendsizetype="row" oncellclick="grdItem_oncellclick">
@@ -29,7 +30,7 @@
                 <Cell text="구분"/>
                 <Cell col="1" text="중요도"/>
                 <Cell col="2" text="내용"/>
-                <Cell col="3" text="근거 (사고 내용 원문 인용)"/>
+                <Cell col="3" text="근거 (원문 인용 · 과거 사고 비교는 이번/과거)"/>
                 <Cell col="4" text="도움됨"/>
                 <Cell col="5" text="틀림"/>
               </Band>
@@ -80,7 +81,21 @@
           <Column id="NAEYONG" type="STRING" size="1000"/>
           <Column id="INYONG" type="STRING" size="1000"/>
           <Column id="INYONG_HWAGIN_YN" type="STRING" size="1"/>
+          <Column id="BIGYO_SAGO_NO" type="STRING" size="15"/>
+          <Column id="BIGYO_INYONG" type="STRING" size="1000"/>
+          <Column id="BIGYO_INYONG_HWAGIN_YN" type="STRING" size="1"/>
           <Column id="MY_PYEONGGA_CD" type="STRING" size="2"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="dsAiPast">
+        <ColumnInfo>
+          <Column id="SAGO_NO" type="STRING" size="15"/>
+          <Column id="SAGO_DT" type="STRING" size="8"/>
+          <Column id="JEOPSU_DT" type="STRING" size="8"/>
+          <Column id="CHEONGGU_AMT" type="BIGDECIMAL" size="15"/>
+          <Column id="SAGO_YUHYEONG_NM" type="STRING" size="50"/>
+          <Column id="SANGTAE_NM" type="STRING" size="50"/>
+          <Column id="JIGEUP_AMT" type="BIGDECIMAL" size="15"/>
         </ColumnInfo>
       </Dataset>
       <Dataset id="dsGubunCbo">
@@ -144,7 +159,7 @@ this.fnSelectAi = function() {
 	this.gfnTransaction("SELECT_AI"
 					   ,"/" + this.fv_screen + "/selectAi.do"
 					   ,""
-					   ,"dsAiM=dsAiM dsAiD=dsAiD"
+					   ,"dsAiM=dsAiM dsAiD=dsAiD dsAiPast=dsAiPast"
 					   ,strArg
 					   ,"fnCallback"
 					   );
@@ -164,7 +179,7 @@ this.fnRequestAi = function() {
 	this.gfnTransaction("REQUEST_AI"
 					   ,"/ss01_001_t/requestAi.do"
 					   ,""
-					   ,"dsAiM=dsAiM dsAiD=dsAiD"
+					   ,"dsAiM=dsAiM dsAiD=dsAiD dsAiPast=dsAiPast"
 					   ,strArg
 					   ,"fnCallback"
 					   );
@@ -278,6 +293,7 @@ this.fnComboLoad = function() {
  * Parameter :
  */
 this.fnShow = function() {
+	this.fnShowPast();
 	if (this.dsAiM.rowcount == 0) {
 		this.staInfo.set_text("[" + this.fv_sagoNo + "] " + (this.fv_screen == "ss01_002_t"
 			? "담당 사정사가 AI 검토를 받지 않았습니다." : "아직 AI 검토를 하지 않았습니다."));
@@ -307,6 +323,24 @@ this.fnShow = function() {
 		+ " · 이 사고 검토 " + this.dsAiM.getColumn(0, "GEOMTO_CNT") + "회");
 };
 
+/* 함수설명 : 같은 증권의 과거 사고 한 줄 요약 (AI가 비교한 대상)
+ * Parameter :
+ */
+this.fnShowPast = function() {
+	var nCnt = this.dsAiPast.rowcount;
+	if (nCnt == 0) {
+		this.staPast.set_text("같은 증권의 과거 사고: 없음");
+		return;
+	}
+	var arr = [];
+	for (var i = 0; i < nCnt; i++) {
+		var sDt = String(this.gfnNvl(this.dsAiPast.getColumn(i, "SAGO_DT"), ""));
+		arr.push(this.dsAiPast.getColumn(i, "SAGO_NO") + " (" + sDt.substr(0, 4) + "-" + sDt.substr(4, 2) + "-" + sDt.substr(6, 2)
+			+ " " + this.gfnNvl(this.dsAiPast.getColumn(i, "SAGO_YUHYEONG_NM"), "") + " " + this.gfnNvl(this.dsAiPast.getColumn(i, "SANGTAE_NM"), "") + ")");
+	}
+	this.staPast.set_text("같은 증권의 과거 사고 " + nCnt + "건: " + arr.join(" · "));
+};
+
 /* 함수설명 : 실행 버튼 상태
  * Parameter :
  */
@@ -331,10 +365,23 @@ this.fnJungyodoText = function(nRow) {
  * Parameter : nRow - 행
  */
 this.fnInyongText = function(nRow) {
-	var sQ = this.dsAiD.getColumn(nRow, "INYONG");
+	var sCur = this.fnQuoteText(this.dsAiD.getColumn(nRow, "INYONG"), this.dsAiD.getColumn(nRow, "INYONG_HWAGIN_YN"));
+	if (this.dsAiD.getColumn(nRow, "GUBUN_CD") != "04") return sCur;
+
+	// 과거 사고 비교: 이번 인용 / 과거 인용 (각각 원문 대조 결과)
+	var sNo   = this.gfnNvl(this.dsAiD.getColumn(nRow, "BIGYO_SAGO_NO"), "");
+	var sPast = this.fnQuoteText(this.dsAiD.getColumn(nRow, "BIGYO_INYONG"), this.dsAiD.getColumn(nRow, "BIGYO_INYONG_HWAGIN_YN"));
+	return "<b v='true'>이번</b> " + (sCur == "" ? "-" : sCur)
+		+ "\n<b v='true'>과거 " + (sNo == "" ? "(알 수 없는 사고)" : sNo) + "</b> " + (sPast == "" ? "-" : sPast);
+};
+
+/* 함수설명 : 인용 1개 표시 (원문에 없으면 경고)
+ * Parameter : sQ - 인용, sYn - 원문 확인 Y/N
+ */
+this.fnQuoteText = function(sQ, sYn) {
 	if (this.gfnIsNull(sQ)) return "";
 	sQ = String(sQ).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");   // decoratetext 태그 깨짐 방지
-	if (this.dsAiD.getColumn(nRow, "INYONG_HWAGIN_YN") == "N") {
+	if (sYn == "N") {
 		return "<fc v='#b3261e'><b v='true'>⚠ 원문에 없음</b></fc> <fc v='#7d8aa0'>\"" + sQ + "\"</fc>";
 	}
 	return "<fc v='#33415c'>\"" + sQ + "\"</fc>";

@@ -31,6 +31,40 @@
 		 WHERE S.SAGO_NO = #{SAGO_NO}
 	</select>
 
+	<!-- 같은 증권의 과거 사고 (유사 사고 비교, 최근 5건)
+	     - 증권번호로 묶음: Gate 1 R02(반복 청구)와 같은 기준, 이름으로 사람을 찾지 않음 (동명이인·개인정보)
+	     - 이번 사고 접수일까지 접수된 것만: 그 시점에 알 수 있던 정보로만 비교, 접수취소(99)는 제외
+	     - SAGO_NAEYONG·PIBOHEOMJA_NM은 마스킹용으로만 쓰고 화면에는 내려주지 않음 (서비스에서 제거) -->
+	<select id="selectPastSago" parameterType="HashMap" resultType="HashMap">
+		SELECT P.SAGO_NO
+		     , P.SAGO_DT
+		     , P.JEOPSU_DT
+		     , P.CHEONGGU_AMT
+		     , P.SAGO_NAEYONG
+		     , P.PIBOHEOMJA_NM
+		     , Y.CD_NM                                          AS SAGO_YUHYEONG_NM
+		     , T.CD_NM                                          AS SANGTAE_NM
+		     , CASE WHEN J.JIGEUP_SANGTAE_CD <![CDATA[<>]]> '09' THEN J.JIGEUP_AMT END AS JIGEUP_AMT
+		  FROM SG_SAGO_M S
+		  JOIN SG_SAGO_M P
+		    ON P.JEUNGGWON_NO = S.JEUNGGWON_NO
+		   AND P.SAGO_NO     <![CDATA[<>]]> S.SAGO_NO
+		   AND P.SANGTAE_CD  <![CDATA[<>]]> '99'
+		   AND P.JEOPSU_DT   <![CDATA[<=]]> S.JEOPSU_DT
+		  LEFT JOIN CM_CODE_C Y
+		    ON Y.GROUP_CD = 'SG020'
+		   AND Y.COM_CD   = P.SAGO_YUHYEONG_CD
+		  LEFT JOIN CM_CODE_C T
+		    ON T.GROUP_CD = 'SG010'
+		   AND T.COM_CD   = P.SANGTAE_CD
+		  LEFT JOIN JG_JIGEUP_M J
+		    ON J.SAGO_NO  = P.SAGO_NO
+		 WHERE S.SAGO_NO = #{SAGO_NO}
+		 ORDER BY P.SAGO_DT DESC
+		        , P.SAGO_NO DESC
+		 FETCH FIRST 5 ROWS ONLY
+	</select>
+
 	<!-- 권한 확인용 (조회) -->
 	<select id="selectSagoOwner" parameterType="HashMap" resultType="HashMap">
 		SELECT SAGO_NO
@@ -105,6 +139,9 @@
 		     , NAEYONG
 		     , INYONG
 		     , INYONG_HWAGIN_YN
+		     , BIGYO_SAGO_NO
+		     , BIGYO_INYONG
+		     , BIGYO_INYONG_HWAGIN_YN
 		) VALUES (
 		       #{GEOMTO_NO}
 		     , #{ITEM_SEQ}
@@ -113,6 +150,9 @@
 		     , #{NAEYONG}
 		     , #{INYONG}
 		     , #{INYONG_HWAGIN_YN}
+		     , #{BIGYO_SAGO_NO}
+		     , #{BIGYO_INYONG}
+		     , #{BIGYO_INYONG_HWAGIN_YN}
 		)
 	</insert>
 
@@ -155,6 +195,9 @@
 		     , D.NAEYONG
 		     , D.INYONG
 		     , D.INYONG_HWAGIN_YN
+		     , D.BIGYO_SAGO_NO
+		     , D.BIGYO_INYONG
+		     , D.BIGYO_INYONG_HWAGIN_YN
 		     , P.PYEONGGA_CD                                    AS MY_PYEONGGA_CD   /* 조회한 사람의 평가 */
 		  FROM SS_AI_GEOMTO_D D
 		  LEFT OUTER JOIN SS_AI_PYEONGGA_M P
@@ -162,7 +205,7 @@
 		   AND P.ITEM_SEQ  = D.ITEM_SEQ
 		   AND P.USER_NO   = #{USER_NO}
 		 WHERE D.GEOMTO_NO = #{GEOMTO_NO}
-		 ORDER BY D.GUBUN_CD
+		 ORDER BY DECODE(D.GUBUN_CD, '01', 1, '04', 2, '02', 3, '03', 4, 9)   /* 확인할 점 → 과거 사고 비교 → 서류 → 질문 */
 		     , DECODE(D.JUNGYODO_CD, 'H', 1, 'M', 2, 'L', 3, 9)
 		     , D.ITEM_SEQ
 	</select>

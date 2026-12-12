@@ -22,6 +22,10 @@ public class ss01_001_tAiDAO extends EgovAbstractMapper {
 		return selectOne("ss01_001_tAiMapper.selectAiInput", map);
 	}
 
+	public List<Map<String, Object>> selectPastSago(Map<String, Object> map) {
+		return selectList("ss01_001_tAiMapper.selectPastSago", map);
+	}
+
 	public Map<String, Object> selectSagoOwner(Map<String, Object> map) {
 		return selectOne("ss01_001_tAiMapper.selectSagoOwner", map);
 	}

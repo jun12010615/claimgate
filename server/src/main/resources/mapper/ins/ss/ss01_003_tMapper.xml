@@ -48,8 +48,10 @@
 		  LEFT OUTER JOIN (SELECT G.PROMPT_VER
 		                        , NVL(G.MODEL_ID, '-')                                               AS MODEL_ID
 		                        , COUNT(*)                                                           AS ITEM_CNT
-		                        , SUM(CASE WHEN D.INYONG IS NOT NULL THEN 1 ELSE 0 END)              AS INYONG_CNT
-		                        , SUM(CASE WHEN D.INYONG_HWAGIN_YN = 'N' THEN 1 ELSE 0 END)          AS INYONG_N_CNT
+		                        , SUM(CASE WHEN D.INYONG IS NOT NULL THEN 1 ELSE 0 END)
+		                          + SUM(CASE WHEN D.BIGYO_INYONG IS NOT NULL THEN 1 ELSE 0 END)     AS INYONG_CNT      /* 과거 사고 인용 포함 */
+		                        , SUM(CASE WHEN D.INYONG_HWAGIN_YN = 'N' THEN 1 ELSE 0 END)
+		                          + SUM(CASE WHEN D.BIGYO_INYONG_HWAGIN_YN = 'N' THEN 1 ELSE 0 END) AS INYONG_N_CNT
 		                        , SUM(CASE WHEN P.GEOMTO_NO IS NOT NULL THEN 1 ELSE 0 END)           AS PYEONGGA_ITEM_CNT
 		                        , SUM(NVL(P.DOUM_CNT, 0))                                            AS DOUM_CNT
 		                        , SUM(NVL(P.TEULLIM_CNT, 0))                                         AS TEULLIM_CNT
