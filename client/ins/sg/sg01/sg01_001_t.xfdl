@@ -296,6 +296,7 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 			this.divSearch.form.cboSANGTAE_CD.set_index(0);
 			this.divSearch.form.cboSAGO_YUHYEONG_CD.set_index(0);
 			this.divSearch.form.cboUISIM_DEUNGGEUP_CD.set_index(0);
+			this.gfnApplyMenuParam(this.dsSch);   // 홈 "내 할 일"에서 열었으면 그 조건으로
 			this.fnSelectMain();
 			break;
 

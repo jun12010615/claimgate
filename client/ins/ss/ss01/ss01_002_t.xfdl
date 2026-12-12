@@ -313,6 +313,7 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 	switch (strSvcID) {
 		case "LOAD":
 			this.dsSch.setColumn(0, "SANGTAE_CD", "40");   // 기본: 결재요청
+			this.gfnApplyMenuParam(this.dsSch);   // 홈 "내 할 일"에서 열었으면 그 조건으로
 			this.fnSelectMain();
 			break;
 

@@ -3,34 +3,86 @@
   <Form id="frameHome" width="1146" height="664" titletext="홈" background="#ffffff" onload="form_onload">
     <Layouts>
       <Layout width="1146" height="664" screenid="Desktop_screen">
-        <Static id="staTitle" taborder="0" text="ClaimGate" left="48" top="44" width="600" height="44" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
-        <Static id="staSub" taborder="1" text="보험금이 나가기 전, 반드시 거치는 두 개의 관문" left="48" top="92" width="700" height="28" font="normal 16px/normal &quot;Malgun Gothic&quot;" color="#5b6b82"/>
-        <Div id="divGate1" taborder="2" left="48" top="148" width="460" height="230" background="#fff6f5" border="1px solid #f2c4bf" borderRadius="10px" formscrollbartype="none none">
+        <Static id="staTitle" taborder="0" text="ClaimGate" left="48" top="28" width="600" height="44" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+        <Static id="staSub" taborder="1" text="보험금이 나가기 전, 반드시 거치는 두 개의 관문" left="48" top="74" width="700" height="28" font="normal 16px/normal &quot;Malgun Gothic&quot;" color="#5b6b82"/>
+        <Static id="staLastLogin" taborder="2" text="" left="48" top="112" width="944" height="32" padding="0px 12px" borderRadius="4px" font="normal 13px/normal &quot;Malgun Gothic&quot;" visible="false"/>
+        <Static id="staTaskHead" taborder="3" text="내 할 일" left="48" top="160" width="200" height="28" font="bold 17px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b" visible="false"/>
+        <Static id="staTaskGuide" taborder="4" text="카드를 누르면 해당 화면이 조건이 채워진 채로 열립니다." left="492" top="160" width="500" height="28" textAlign="right" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0" visible="false"/>
+        <Div id="divTask0" taborder="5" left="48" top="194" width="300" height="118" background="#ffffff" border="1px solid #d5dde9" borderRadius="10px" formscrollbartype="none none" visible="false">
           <Layouts>
             <Layout>
-              <Static id="staHead" taborder="0" text="Gate 1  의심 청구 관문" left="24" top="20" right="24" height="30" font="bold 18px/normal &quot;Malgun Gothic&quot;" color="#b3261e"/>
-              <Static id="staBody" taborder="1" text="잘못 나가는 돈을 막습니다.&#10;&#10;· 접수 시 사기 의심 룰(계약 직후 사고, 반복 청구, 고액 청구) 자동 평가&#10;· 점수·등급과 근거 문장을 심사자에게 제시&#10;· 고위험 건은 결재 시 확인 사유 없이는 승인 불가" left="24" top="60" right="24" bottom="16" wordWrap="char" verticalAlign="top" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#4a4a4a"/>
+              <Static id="staNm" taborder="0" text="" left="20" top="14" right="16" height="24" font="bold 15px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+              <Static id="staCnt" taborder="1" text="" left="20" top="40" right="16" height="40" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staDesc" taborder="2" text="" left="20" top="82" right="12" height="24" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+              <Button id="btnGo" taborder="3" text="" left="0" top="0" right="0" bottom="0" background="transparent" border="0px none" cursor="pointer" onclick="divTask_btnGo_onclick"/>
             </Layout>
           </Layouts>
         </Div>
-        <Div id="divGate2" taborder="3" left="532" top="148" width="460" height="230" background="#f3f7ff" border="1px solid #c3d4f2" borderRadius="10px" formscrollbartype="none none">
+        <Div id="divTask1" taborder="6" left="370" top="194" width="300" height="118" background="#ffffff" border="1px solid #d5dde9" borderRadius="10px" formscrollbartype="none none" visible="false">
           <Layouts>
             <Layout>
-              <Static id="staHead" taborder="0" text="Gate 2  정확히 한 번 관문" left="24" top="20" right="24" height="30" font="bold 18px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
-              <Static id="staBody" taborder="1" text="두 번 나가는 돈을 막습니다.&#10;&#10;· 멱등키 + DB 유니크 제약으로 중복 지급 차단&#10;· 상태 조건부 UPDATE로 동시 승인 중 한 건만 성공&#10;· 일일 대사 배치로 지급지시와 은행 결과를 검증" left="24" top="60" right="24" bottom="16" wordWrap="char" verticalAlign="top" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#4a4a4a"/>
+              <Static id="staNm" taborder="0" text="" left="20" top="14" right="16" height="24" font="bold 15px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+              <Static id="staCnt" taborder="1" text="" left="20" top="40" right="16" height="40" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staDesc" taborder="2" text="" left="20" top="82" right="12" height="24" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+              <Button id="btnGo" taborder="3" text="" left="0" top="0" right="0" bottom="0" background="transparent" border="0px none" cursor="pointer" onclick="divTask_btnGo_onclick"/>
             </Layout>
           </Layouts>
         </Div>
-        <Static id="staGuide" taborder="4" text="왼쪽 메뉴에서 업무를 선택하세요." left="48" top="408" width="600" height="28" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
-        <Static id="staLastLogin" taborder="5" text="" left="48" top="444" width="900" height="32" padding="0px 12px" borderRadius="4px" font="normal 13px/normal &quot;Malgun Gothic&quot;" visible="false"/>
+        <Div id="divTask2" taborder="7" left="692" top="194" width="300" height="118" background="#ffffff" border="1px solid #d5dde9" borderRadius="10px" formscrollbartype="none none" visible="false">
+          <Layouts>
+            <Layout>
+              <Static id="staNm" taborder="0" text="" left="20" top="14" right="16" height="24" font="bold 15px/normal &quot;Malgun Gothic&quot;" color="#33415c"/>
+              <Static id="staCnt" taborder="1" text="" left="20" top="40" right="16" height="40" font="bold 30px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staDesc" taborder="2" text="" left="20" top="82" right="12" height="24" font="normal 12px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
+              <Button id="btnGo" taborder="3" text="" left="0" top="0" right="0" bottom="0" background="transparent" border="0px none" cursor="pointer" onclick="divTask_btnGo_onclick"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Div id="divGate1" taborder="8" left="48" top="344" width="460" height="214" background="#fff6f5" border="1px solid #f2c4bf" borderRadius="10px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staHead" taborder="0" text="Gate 1  의심 청구 관문" left="24" top="18" right="24" height="30" font="bold 18px/normal &quot;Malgun Gothic&quot;" color="#b3261e"/>
+              <Static id="staBody" taborder="1" text="잘못 나가는 돈을 막습니다.&#10;&#10;· 접수 시 사기 의심 룰(계약 직후 사고, 반복 청구, 고액 청구) 자동 평가&#10;· 점수·등급과 근거 문장을 심사자에게 제시&#10;· 고위험 건은 결재 시 확인 사유 없이는 승인 불가" left="24" top="54" right="24" bottom="12" wordWrap="char" verticalAlign="top" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#4a4a4a"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Div id="divGate2" taborder="9" left="532" top="344" width="460" height="214" background="#f3f7ff" border="1px solid #c3d4f2" borderRadius="10px" formscrollbartype="none none">
+          <Layouts>
+            <Layout>
+              <Static id="staHead" taborder="0" text="Gate 2  정확히 한 번 관문" left="24" top="18" right="24" height="30" font="bold 18px/normal &quot;Malgun Gothic&quot;" color="#1b3a6b"/>
+              <Static id="staBody" taborder="1" text="두 번 나가는 돈을 막습니다.&#10;&#10;· 멱등키 + DB 유니크 제약으로 중복 지급 차단&#10;· 상태 조건부 UPDATE로 동시 승인 중 한 건만 성공&#10;· 일일 대사 배치로 지급지시와 은행 결과를 검증" left="24" top="54" right="24" bottom="12" wordWrap="char" verticalAlign="top" font="normal 14px/normal &quot;Malgun Gothic&quot;" color="#4a4a4a"/>
+            </Layout>
+          </Layouts>
+        </Div>
+        <Static id="staGuide" taborder="10" text="왼쪽 메뉴에서 업무를 선택하세요.  상단 [홈] 버튼으로 언제든 이 화면으로 돌아올 수 있습니다." left="48" top="578" width="944" height="28" font="normal 13px/normal &quot;Malgun Gothic&quot;" color="#7d8aa0"/>
       </Layout>
     </Layouts>
+    <Objects>
+      <Dataset id="dsTask">
+        <ColumnInfo>
+          <Column id="TASK_CD" type="STRING" size="20"/>
+          <Column id="TASK_NM" type="STRING" size="50"/>
+          <Column id="CNT" type="INT" size="10"/>
+          <Column id="SUB_TEXT" type="STRING" size="200"/>
+          <Column id="WARN_YN" type="STRING" size="1"/>
+          <Column id="PGM_ID" type="STRING" size="20"/>
+          <Column id="SCH_PARAM" type="STRING" size="200"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
     <Script type="xscript5.1"><![CDATA[/*******************************************************************************
  * 화면명      : frameHome
- * 화면설명    : 홈 (Gate 소개 + 지난 로그인 정보)
+ * 화면설명    : 홈 (내 할 일 + 지난 로그인 정보 + Gate 소개)
  * 작성자      : 강준일
  * 작성일      : 2026.12.11
+ * 수정        : 2026.12.12 내 할 일 (역할별 처리 대기 건수, 카드 클릭 시 해당 화면을 조건과 함께 열기)
  ******************************************************************************/
+
+/************************************************************************************************
+ * FORM 변수 선언 영역
+ ************************************************************************************************/
+this.objApp     = nexacro.getApplication();
+this.fv_taskMax = 3;   // 카드 수 (역할별 할 일 최대 3개)
 
 /***********************************************************************************************
  * FORM EVENT 영역(onload)
@@ -40,18 +92,101 @@
  */
 this.form_onload = function(obj:nexacro.Form,e:nexacro.LoadEventInfo)
 {
-	this.fnShowLastLogin();
+	this.gfnFormOnLoad(this);
+	this.fnInitHome();
+};
+
+/************************************************************************************************
+ * TRANSACTION 서비스 호출 처리
+ ************************************************************************************************/
+/* 함수설명 : 내 할 일 조회 (서버가 세션 역할로 범위를 정함 → 보내는 값 없음)
+ * Parameter :
+ */
+this.fnSelectTask = function() {
+	this.gfnTransaction("SELECT_TASK"
+					   ,"/home/selectMyTask.do"
+					   ,""
+					   ,"dsTask=dsResult"
+					   ,""
+					   ,"fnCallback"
+					   );
+};
+
+/************************************************************************************************
+ * CALLBACK 콜백 처리부분
+ ************************************************************************************************/
+/* 함수설명 : [필수] 서비스 콜백
+ * Parameter : - strSvcID => CallbackId
+			   - nErrorCode => 에러코드
+			   - strErrorMag => 에러메시지
+ */
+this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
+	if (nErrorCode < 0) { return; }
+
+	switch (strSvcID) {
+		case "SELECT_TASK":
+			this.fnShowTask();
+			break;
+	}
 };
 
 /************************************************************************************************
  * 사용자 FUNCTION 영역
 ************************************************************************************************/
-/* 함수설명 : 지난 로그인 일시·IP와 그 뒤 실패 횟수 표시 (frameLogin에서도 호출)
+/* 함수설명 : 홈 초기화 (onload / 로그인 직후 / 상단 [홈] 버튼에서 호출)
+ *            로그인 전(앱 시작 시)에는 아무것도 조회하지 않는다
+ * Parameter :
+ */
+this.fnInitHome = function() {
+	this.fnShowLastLogin();
+
+	// 로그인 전, 또는 임시 비밀번호 상태(서버가 변경 외 요청을 막음 → 변경 후 frameTop이 다시 호출)
+	if (this.objApp.gdsUserInfo.getRowCount() == 0 || this.objApp.gdsUserInfo.getColumn(0, "PW_CHG_REQ_YN") == "Y") {
+		this.dsTask.clearData();
+		this.fnShowTask();
+		return;
+	}
+	this.fnSelectTask();
+};
+
+/* 함수설명 : 할 일 카드 그리기
+ *            경고(반려·고위험·대사 이상) = 빨간 카드, 0건 = 회색 숫자
+ * Parameter :
+ */
+this.fnShowTask = function() {
+	var nCnt = this.dsTask.getRowCount();
+	this.staTaskHead.set_visible(nCnt > 0);
+	this.staTaskGuide.set_visible(nCnt > 0);
+
+	for (var i = 0; i < this.fv_taskMax; i++) {
+		var objDiv = this.components["divTask" + i];
+		if (i >= nCnt) {
+			objDiv.set_visible(false);
+			continue;
+		}
+		var objF  = objDiv.form;
+		var nTask = Number(this.gfnNvl(this.dsTask.getColumn(i, "CNT"), 0));
+		var bWarn = (this.dsTask.getColumn(i, "WARN_YN") == "Y");
+
+		objF.staNm.set_text(this.dsTask.getColumn(i, "TASK_NM"));
+		objF.staCnt.set_text(nTask + "건");
+		objF.staDesc.set_text(this.gfnNvl(this.dsTask.getColumn(i, "SUB_TEXT"), ""));
+		objF.staDesc.set_tooltiptext(this.gfnNvl(this.dsTask.getColumn(i, "SUB_TEXT"), ""));
+
+		objDiv.set_background(bWarn ? "#fff6f5" : "#ffffff");
+		objDiv.set_border(bWarn ? "1px solid #f2c4bf" : "1px solid #d5dde9");
+		objF.staCnt.set_color(bWarn ? "#b3261e" : (nTask == 0 ? "#a0aabb" : "#1b3a6b"));
+		objF.staDesc.set_color(bWarn ? "#b3261e" : "#7d8aa0");
+		objDiv.set_visible(true);
+	}
+};
+
+/* 함수설명 : 지난 로그인 일시·IP와 그 뒤 실패 횟수 표시
  *            본인이 하지 않은 로그인 시도를 사용자가 직접 알아챌 수 있게 한다
  * Parameter :
  */
 this.fnShowLastLogin = function() {
-	var objUser = nexacro.getApplication().gdsUserInfo;
+	var objUser = this.objApp.gdsUserInfo;
 	if (objUser.getRowCount() == 0) {
 		this.staLastLogin.set_visible(false);
 		return;
@@ -77,6 +212,23 @@ this.fnShowLastLogin = function() {
 	}
 	this.staLastLogin.set_text(sText);
 	this.staLastLogin.set_visible(true);
+};
+
+/************************************************************************************************
+ * 각 COMPONENT 별 EVENT 영역
+************************************************************************************************/
+/* 함수설명 : 할 일 카드 클릭 → 해당 화면을 조건과 함께 열기 (세 카드 공통)
+ * Parameter :
+ */
+this.divTask_btnGo_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	var nRow = Number(obj.parent.parent.id.replace("divTask", ""));
+	if (nRow >= this.dsTask.getRowCount()) return;
+
+	var sPgmId = this.dsTask.getColumn(nRow, "PGM_ID");
+	if (!this.objApp.gvLeftFrame.form.fnOpenMenuByPgm(sPgmId, this.dsTask.getColumn(nRow, "SCH_PARAM"))) {
+		this.gfnAlertMsg("해당 화면을 사용할 권한이 없습니다.");
+	}
 };
 ]]></Script>
   </Form>

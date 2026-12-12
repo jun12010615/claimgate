@@ -333,6 +333,7 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 		case "LOAD":
 			this.dsSch.setColumn(0, "JIGEUP_SANGTAE_CD", "");
 			this.dsSch.setColumn(0, "DAESA_DT", this.gfnGetDate());
+			this.gfnApplyMenuParam(this.dsSch);   // 홈 "내 할 일"에서 열었으면 그 조건으로
 			this.fnSelectMain();
 			break;
 

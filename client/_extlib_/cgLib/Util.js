@@ -8,6 +8,7 @@
 *  date                 Modifier                Description
 *******************************************************************************
 *  2026.12.11           강준일                   최초 정의
+*  2026.12.12           강준일                   gfnApplyMenuParam (홈 "내 할 일"에서 조회 조건을 넘겨받아 화면 열기)
 *******************************************************************************
 */
 var pForm = nexacro.Form.prototype;
@@ -116,13 +117,41 @@ pForm.gfnGoLogin = function()
 
 	objApp.gdsUserInfo.clearData();
 	objApp.gdsMenu.clearData();
-	objApp.gvCurMenu = null;
+	objApp.gvCurMenu   = null;
+	objApp.gvMenuParam = null;
 
 	objApp.gvWorkFrame.set_formurl("frame::frameHome.xfdl");
 	objApp.gvRootFrameSet.set_separatesize("*,0");
 
 	var objLogin = objApp.gvLoginFrame.form;
 	if (objLogin && objLogin.fnReset) objLogin.fnReset();
+};
+
+/**
+ * @class 홈 "내 할 일"이 넘긴 조회 조건을 검색 데이터셋에 넣는다 (화면의 첫 조회 직전에 호출) <br>
+ * 조건은 한 번만 쓰고 비운다 → 같은 화면을 메뉴로 다시 열면 평소 기본 조건으로 열림 <br>
+ * 지금 열린 화면(gvCurMenu)과 PGM_ID가 같을 때만 적용, 검색 데이터셋에 없는 컬럼은 무시
+ * @param {Dataset} objDs - 검색 데이터셋 (dsSch, 1행)
+ * @return {Boolean} 적용했으면 true
+ */
+pForm.gfnApplyMenuParam = function(objDs)
+{
+	var objApp = nexacro.getApplication();
+	var oParam = objApp.gvMenuParam;
+	objApp.gvMenuParam = null;
+
+	var oMenu = objApp.gvCurMenu || {};
+	if (!oParam || oParam.PGM_ID != oMenu.PGM_ID || this.gfnIsNull(oParam.PARAM)) return false;
+
+	var arrKv = String(oParam.PARAM).split("&");
+	for (var i = 0; i < arrKv.length; i++) {
+		var nPos = arrKv[i].indexOf("=");
+		if (nPos < 1) continue;
+		var sCol = arrKv[i].substr(0, nPos);
+		if (objDs.getColumnInfo(sCol) == null) continue;
+		objDs.setColumn(0, sCol, arrKv[i].substr(nPos + 1));
+	}
+	return true;
 };
 
 /************************************************************************************************

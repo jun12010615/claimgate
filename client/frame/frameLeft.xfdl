@@ -84,7 +84,23 @@ this.fnOpenMenu = function(nRow) {
 	};
 
 	this.objApp.gvTopFrame.form.fnSetTitle(this.objApp.gvCurMenu.MENU_NM);
+	this.dsMenu.set_rowposition(nRow);
 	this.objApp.gvWorkFrame.set_formurl(sFormUrl);
+};
+
+/* 함수설명 : 화면 ID로 메뉴 열기 + 조회 조건 전달 (홈 "내 할 일" 카드에서 호출)
+ *            내 메뉴에 없는 화면이면 열지 않는다 (서버도 화면 권한을 다시 확인)
+ * Parameter : sPgmId    - 화면 ID (sg01_001_t)
+ *             sSchParam - 열린 화면의 조회 조건 "컬럼=값&컬럼=값" (gfnApplyMenuParam이 읽음)
+ * Return    : 열었으면 true
+ */
+this.fnOpenMenuByPgm = function(sPgmId, sSchParam) {
+	var nRow = this.dsMenu.findRow("PGM_ID", sPgmId);
+	if (nRow < 0) return false;
+
+	this.objApp.gvMenuParam = { PGM_ID : sPgmId, PARAM : this.gfnNvl(sSchParam, "") };
+	this.fnOpenMenu(nRow);
+	return true;
 };
 
 /************************************************************************************************
@@ -96,6 +112,7 @@ this.fnOpenMenu = function(nRow) {
 this.grdMenu_oncellclick = function(obj:nexacro.Grid,e:nexacro.GridClickEventInfo)
 {
 	if (e.row < 0) return;
+	this.objApp.gvMenuParam = null;   // 메뉴로 직접 열면 평소 기본 조건
 	this.fnOpenMenu(e.row);
 };
 ]]></Script>

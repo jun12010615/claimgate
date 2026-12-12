@@ -136,9 +136,9 @@ this.fnCallback = function(strSvcID, nErrorCode, strErrorMag) {
 			this.objApp.gvWorkFrame.set_formurl("frame::frameHome.xfdl");
 			this.objApp.gvRootFrameSet.set_separatesize("0,*");
 
-			// 홈이 이미 떠 있으면 formurl이 같아 다시 로드되지 않으므로 지난 로그인 정보를 직접 갱신
+			// 홈이 이미 떠 있으면 formurl이 같아 다시 로드되지 않으므로 지난 로그인 정보·내 할 일을 직접 갱신
 			var objHome = this.objApp.gvWorkFrame.form;
-			if (objHome && objHome.fnShowLastLogin) objHome.fnShowLastLogin();
+			if (objHome && objHome.fnInitHome) objHome.fnInitHome();
 
 			// 임시 비밀번호(신규 등록·관리자 초기화) → 변경 팝업 강제 (서버도 변경 전 업무 요청을 막음)
 			if (this.objApp.gdsUserInfo.getColumn(0, "PW_CHG_REQ_YN") == "Y") {

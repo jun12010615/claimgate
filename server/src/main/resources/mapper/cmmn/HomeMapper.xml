@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	홈 "내 할 일" (역할별 처리 대기 건수)
+	- 건수만 돌려준다 (사고번호·이름 없음 → 개인정보 접속기록 대상 아님)
+	- 조건은 각 업무 화면의 조회 조건과 같게 맞춘다 (홈의 숫자 = 카드를 눌러 열린 화면의 건수)
+-->
+<mapper namespace="HomeMapper">
+
+	<!-- 접수(10) 건: 접수담당 = 배정 전이라 수정·취소 가능한 건 / 팀장 = 배정 대기 (접수 상태는 항상 미배정) -->
+	<select id="selectJeopsuCnt" parameterType="HashMap" resultType="HashMap">
+		SELECT COUNT(*)                                                       AS CNT
+		     , NVL(SUM(CASE WHEN UISIM_DEUNGGEUP_CD = 'H' THEN 1 ELSE 0 END), 0) AS H_CNT
+		  FROM SG_SAGO_M
+		 WHERE SANGTAE_CD = '10'
+		   AND JEOPSU_DT <![CDATA[>=]]> #{JEOPSU_DT_FROM}                      /* 접수 화면 조회 한도(1년)와 같게 */
+	</select>
+
+	<!-- 오늘 접수한 건 (접수취소 제외, 상태 무관) -->
+	<select id="selectTodayJeopsuCnt" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM SG_SAGO_M
+		 WHERE JEOPSU_DT  = #{TODAY}
+		   AND SANGTAE_CD <![CDATA[<>]]> '99'
+	</select>
+
+	<!-- 팀장: 자기 팀 사정사가 결재요청한 건 (결재 화면 조건과 같음) -->
+	<select id="selectGyeoljaeCnt" parameterType="HashMap" resultType="HashMap">
+		SELECT COUNT(*)                                                         AS CNT
+		     , NVL(SUM(CASE WHEN S.UISIM_DEUNGGEUP_CD = 'H' THEN 1 ELSE 0 END), 0) AS H_CNT
+		  FROM SG_SAGO_M S
+		  JOIN SS_SIMSA_M M
+		    ON M.SAGO_NO = S.SAGO_NO
+		  JOIN CM_USER_M U
+		    ON U.USER_NO = M.SIMSA_ID
+		 WHERE S.SANGTAE_CD = '40'
+		   AND U.TEAM_CD    = #{session.TEAM_CD}
+	</select>
+
+	<!--
+		손해사정사: 자기 담당 건 상태별
+		반려 건 = 심사중(30)이면서 마지막 상태 이력이 결재요청(40) → 심사중(30)
+	-->
+	<select id="selectSimsaCnt" parameterType="HashMap" resultType="HashMap">
+		SELECT NVL(SUM(CASE WHEN S.SANGTAE_CD = '20' THEN 1 ELSE 0 END), 0) AS CNT_20
+		     , NVL(SUM(CASE WHEN S.SANGTAE_CD = '30' THEN 1 ELSE 0 END), 0) AS CNT_30
+		     , NVL(SUM(CASE WHEN S.SANGTAE_CD = '40' THEN 1 ELSE 0 END), 0) AS CNT_40
+		     , NVL(SUM(CASE WHEN S.SANGTAE_CD = '30'
+		                     AND EXISTS (SELECT 1
+		                                   FROM SS_SANGTAE_H H
+		                                  WHERE H.SAGO_NO           = S.SAGO_NO
+		                                    AND H.BEFORE_SANGTAE_CD = '40'
+		                                    AND H.AFTER_SANGTAE_CD  = '30'
+		                                    AND H.HIST_SEQ          = (SELECT MAX(H2.HIST_SEQ)
+		                                                                 FROM SS_SANGTAE_H H2
+		                                                                WHERE H2.SAGO_NO = S.SAGO_NO))
+		                    THEN 1 ELSE 0 END), 0)                          AS BANRYEO_CNT
+		  FROM SG_SAGO_M S
+		 WHERE S.DAMDANG_NO = #{session.USER_NO}
+		   AND S.SANGTAE_CD IN ('20', '30', '40')
+	</select>
+
+	<!--
+		관리자: 지급 상태별 + 대사 대기 중 가장 오래된 전송일 + 가장 최근 대사 결과
+		전송 대기 = 지급대기(01)이면서 사고가 지급대기(50) (은행 전송 대상 조건과 같음)
+	-->
+	<select id="selectJigeupCnt" parameterType="HashMap" resultType="HashMap">
+		SELECT C.CNT_01
+		     , C.CNT_02
+		     , C.MIN_YOCHEONG_DT
+		     , (SELECT MAX(D.DAESA_DT)
+		          FROM JG_DAESA_M D)                                       AS LAST_DAESA_DT
+		     , (SELECT D.ICHANG_CNT
+		          FROM JG_DAESA_M D
+		         WHERE D.DAESA_DT = (SELECT MAX(D2.DAESA_DT)
+		                               FROM JG_DAESA_M D2))                AS ICHANG_CNT
+		  FROM (SELECT NVL(SUM(CASE WHEN J.JIGEUP_SANGTAE_CD = '01' AND S.SANGTAE_CD = '50' THEN 1 ELSE 0 END), 0) AS CNT_01
+		             , NVL(SUM(CASE WHEN J.JIGEUP_SANGTAE_CD = '02' THEN 1 ELSE 0 END), 0)                         AS CNT_02
+		             , MIN(CASE WHEN J.JIGEUP_SANGTAE_CD = '02' THEN J.YOCHEONG_DT END)                          AS MIN_YOCHEONG_DT  /* 대사 안 된 가장 오래된 전송일 */
+		          FROM JG_JIGEUP_M J
+		          JOIN SG_SAGO_M S
+		            ON S.SAGO_NO = J.SAGO_NO
+		         WHERE J.JIGEUP_SANGTAE_CD IN ('01', '02')) C              /* 집계는 인라인 뷰로 분리 (Oracle: 집계 + 스칼라 서브쿼리 혼용 시 ORA-00937) */
+	</select>
+
+</mapper>
